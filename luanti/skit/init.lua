@@ -34,7 +34,7 @@ core.register_entity("skit:knight", {
         visual = "mesh",
         mesh = "crusader.obj",
         textures = {"crusader.png"},
-        visual_size = {x = 1, y = 1, z = 1},
+        visual_size = {x = 2.2, y = 2.2, z = 2.2},   -- model is 2.2 blocks tall
         collisionbox = {-0.45, 0.0, -0.45, 0.45, 2.2, 0.45},
         physical = false,
         static_save = false,
@@ -125,6 +125,8 @@ local function build_set(player)
     end
     set(-4, 1, 2, N.log)
     set(4, 1, 2, N.log)
+    -- a one-block stone cube: a ruler for checking the knight's height on camera
+    set(2, 1, -1, N.stone)
 
     S.built = true
 end
@@ -143,10 +145,10 @@ end
 -- ------------------------------------------------------------------ camera
 -- shot list: offset from the deck centre, and where to look
 local CAMERA = {
-    {t = 0.00, off = {-2.40, 1.85, -5.60}, look = {0.00, 1.15, 0.00}},
-    {t = 1.55, off = {-2.30, 1.80, -5.40}, look = {0.00, 1.15, 0.00}},
-    {t = 1.60, off = {-2.80, 1.70, -3.80}, look = {0.00, 1.20, 0.00}},  -- cut: closer
-    {t = 4.40, off = {-2.60, 1.72, -3.60}, look = {0.00, 1.25, 0.00}},
+    {t = 0.00, off = {-1.60, 1.60, -5.20}, look = {0.00, 1.15, 0.00}},
+    {t = 1.55, off = {-1.50, 1.55, -5.00}, look = {0.00, 1.15, 0.00}},
+    {t = 1.60, off = {-1.90, 1.45, -3.20}, look = {0.00, 1.25, 0.00}},  -- cut: closer
+    {t = 4.40, off = {-1.70, 1.48, -3.00}, look = {0.00, 1.30, 0.00}},
 }
 
 local function camera_at(t)
