@@ -196,6 +196,46 @@ def aabb(ch, keys, lines, t):
     return mn, mx, ay
 
 
+def props():
+    """mirror of build_set() in luanti/skit/init.lua: only the clutter the
+    engine registers for the clearance check (the hen may sit on the egg)"""
+    out = []
+
+    def add(dx, dy, dz, skip=()):
+        out.append(([dx, dy, dz], [dx + 1, dy + 1, dz + 1], set(skip)))
+
+    for dx in range(0, 2):
+        for dz in range(0, 2):
+            add(dx, 0, dz, ("bramble",))
+            add(dx, 1, dz, ("bramble",))
+    add(2, 0, -3, ("bramble",))
+    add(-7, 0, 3); add(-7, 1, 3); add(-8, 0, 3)
+    add(5, 0, 4); add(5, 1, 4); add(6, 0, 4); add(6, 0, 5)
+    for dx in range(8, 11):
+        for dz in range(-6, -3):
+            if dx in (8, 10) or dz in (-6, -4):
+                add(dx, 0, dz)
+    for dx in range(7, 12):
+        for dz in range(-7, -2):
+            add(dx, 3, dz)
+    for dx in (-8, -7, -6):
+        for dz in (-6, -4):
+            add(dx, 0, dz)
+    add(-8, 0, -5); add(-6, 0, -5)
+    add(-7, 1, -5); add(-7, 2, -5); add(-7, 3, -5)
+    for dy in range(0, 4):
+        add(-4, dy, -11)
+        add(7, dy, -9)
+    for tx, tz in ((-11, -4), (10, -10)):
+        for dy in range(0, 4):
+            add(tx, dy, tz)
+        for dx in range(-1, 2):
+            for dz in range(-1, 2):
+                for dy in (4, 5):
+                    add(tx + dx, dy, tz + dz)
+    return out
+
+
 def gap(a, b):
     return max(max(b[0][i] - a[1][i], a[0][i] - b[1][i]) for i in range(3))
 
@@ -214,6 +254,8 @@ def main():
     print("[check] %d boxes, %d lines of dialogue, %d s of film"
           % (sum(len(chars[c]["parts"]) for c in ids), len(lines), int(DUR)))
 
+    scenery = props()
+    print("[check] %d pieces of scenery registered" % len(scenery))
     worst, worst_at, clashes = 99.0, 0.0, 0
     steps = int(DUR / STEP)
     for s in range(steps + 1):
@@ -233,6 +275,20 @@ def main():
                     clashes += 1
                     if clashes <= 10:
                         print("[check] CLASH %s/%s t=%.2f gap=%.2f" % (a, b, t, g))
+                if g < worst:
+                    worst, worst_at = g, t
+        for i, a in enumerate(ids):
+            if boxes[a][0][1] < -5:
+                continue
+            for pmin, pmax, skip in scenery:
+                if a in skip:
+                    continue
+                g = gap(boxes[a], (pmin, pmax))
+                if g < MARGIN:
+                    clashes += 1
+                    if clashes <= 10:
+                        print("[check] CLASH %s/scenery t=%.2f gap=%.2f at %s"
+                              % (a, t, g, pmin))
                 if g < worst:
                     worst, worst_at = g, t
     print("[check] tightest gap %.2f blocks at t=%.2f, clashes=%d" % (worst, worst_at, clashes))

@@ -68,8 +68,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,DejaVu Sans,60,&H00FFFFFF,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,64,64,210,1
-Style: Name,DejaVu Sans,40,&H00C8B4F0,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,2,0,1,3,1,2,64,64,300,1
+Style: Sub,DejaVu Sans,58,&H00FFFFFF,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,300,1
 Style: Card,DejaVu Sans,84,&H00E8F0F6,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,7,0,1,5,3,8,72,72,150,1
 
 [Events]
@@ -84,10 +83,9 @@ def write_ass(path, shift):
         a = start - shift
         b = start - shift + ln + 0.35
         col = COLOUR.get(who, "&H00FFFFFF")
-        out.append("Dialogue: 0,%s,%s,Name,,0,0,0,,{\\fad(140,140)\\c%s}%s\n"
-                   % (stamp(a), stamp(b), col, name))
-        out.append("Dialogue: 0,%s,%s,Sub,,0,0,0,,{\\fad(120,120)}%s\n"
-                   % (stamp(a), stamp(b), text))
+        out.append("Dialogue: 0,%s,%s,Sub,,0,0,0,,"
+                   "{\\fad(120,120)\\fs36\\c%s}%s\\N{\\r\\fad(120,120)}%s\n"
+                   % (stamp(a), stamp(b), col, name, text))
     for text, a, b in TITLES:
         out.append("Dialogue: 0,%s,%s,Card,,0,0,0,,{\\fad(600,700)}%s\n"
                    % (stamp(a - shift), stamp(b - shift), text))
@@ -116,8 +114,8 @@ def write_mix(shift, args_path, filter_path):
     for i, (lid, _, _, _, start) in enumerate(LINES):
         ms = max(0, int(round((start - shift) * 1000)))
         parts.append("[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
-                     "volume=1.0,adelay=%d:all=1[v%d]" % (i + 1, ms, i + 1))
-    labels = "".join("[v%d]" % (i + 1) for i in range(len(LINES)))
+                     "volume=1.0,adelay=%d:all=1[v%d]" % (i, ms, i))
+    labels = "".join("[v%d]" % i for i in range(len(LINES)))
     parts.append("%samix=inputs=%d:duration=longest:normalize=0,alimiter=limit=0.9[voice]"
                  % (labels, len(LINES)))
     with open(filter_path, "w", encoding="utf-8") as fh:

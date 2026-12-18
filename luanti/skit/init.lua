@@ -190,22 +190,22 @@ local function build_set(player)
     prop(-7, 0, 3, N.hay) prop(-7, 1, 3, N.hay) prop(-8, 0, 3, N.hay)
     prop(5, 0, 4, N.plank) prop(5, 1, 4, N.plank) prop(6, 0, 4, N.plank)
     prop(6, 0, 5, N.plank)
-    for dx = 5, 7 do
+    for dx = 8, 10 do
         for dz = -6, -4 do
-            if dx == 5 or dx == 7 or dz == -6 or dz == -4 then
+            if dx == 8 or dx == 10 or dz == -6 or dz == -4 then
                 prop(dx, 0, dz, N.post)
             end
         end
     end
-    for dx = 4, 8 do
+    for dx = 7, 11 do
         for dz = -7, -3 do prop(dx, 3, dz, N.canvas) end
     end
     prop(-8, 0, -6, N.cobble) prop(-7, 0, -6, N.cobble) prop(-6, 0, -6, N.cobble)
     prop(-8, 0, -5, N.cobble) prop(-6, 0, -5, N.cobble)
     prop(-8, 0, -4, N.cobble) prop(-7, 0, -4, N.cobble) prop(-6, 0, -4, N.cobble)
-    prop(-7, 1, -5, "air") prop(-7, 2, -5, N.post) prop(-7, 3, -5, N.canvas)
-    prop(-3, 0, -10, N.post) prop(-3, 1, -10, N.post) prop(-3, 2, -10, N.post)
-    prop(-3, 3, -10, N.torch)
+    prop(-7, 2, -5, N.post) prop(-7, 3, -5, N.canvas)
+    prop(-4, 0, -11, N.post) prop(-4, 1, -11, N.post) prop(-4, 2, -11, N.post)
+    prop(-4, 3, -11, N.torch)
     prop(7, 0, -9, N.post) prop(7, 1, -9, N.post) prop(7, 2, -9, N.post)
     prop(7, 3, -9, N.torch)
     for _, t in ipairs({{-11, -4}, {10, -10}}) do
@@ -524,8 +524,10 @@ local function clearance_report()
                     if g < MARGIN then
                         clashes = clashes + 1
                         if clashes <= 8 then
-                            LOG("action", string.format("[skit] CLASH %s/scenery t=%.2f gap=%.2f",
-                                ids[i], t, g))
+                            LOG("action", string.format(
+                                "[skit] CLASH %s/scenery t=%.2f gap=%.2f at %d,%d,%d",
+                                ids[i], t, g, pr.min[1] - S.origin.x,
+                                pr.min[2] - S.origin.y, pr.min[3] - S.origin.z))
                         end
                     end
                     if g < worst then worst, worst_at = g, t end

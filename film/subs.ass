@@ -8,31 +8,20 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,DejaVu Sans,60,&H00FFFFFF,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,64,64,210,1
-Style: Name,DejaVu Sans,40,&H00C8B4F0,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,2,0,1,3,1,2,64,64,300,1
+Style: Sub,DejaVu Sans,58,&H00FFFFFF,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,300,1
 Style: Card,DejaVu Sans,84,&H00E8F0F6,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,7,0,1,5,3,8,72,72,150,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:02.40,0:00:05.64,Name,,0,0,0,,{\fad(140,140)\c&H0090D890}MIRA
-Dialogue: 0,0:00:02.40,0:00:05.64,Sub,,0,0,0,,{\fad(120,120)}Bramble. That's not a chicken egg.
-Dialogue: 0,0:00:08.40,0:00:13.39,Name,,0,0,0,,{\fad(140,140)\c&H00C8B4F0}ROWAN
-Dialogue: 0,0:00:08.40,0:00:13.39,Sub,,0,0,0,,{\fad(120,120)}The shell is warm as a furnace, girl. Step away from it.
-Dialogue: 0,0:00:13.60,0:00:17.65,Name,,0,0,0,,{\fad(140,140)\c&H0090D890}MIRA
-Dialogue: 0,0:00:13.60,0:00:17.65,Sub,,0,0,0,,{\fad(120,120)}It's not a monster. It's just early.
-Dialogue: 0,0:00:17.90,0:00:22.01,Name,,0,0,0,,{\fad(140,140)\c&H00C8B4F0}ROWAN
-Dialogue: 0,0:00:17.90,0:00:22.01,Sub,,0,0,0,,{\fad(120,120)}I have seen what hatches from eggs like that one.
-Dialogue: 0,0:00:24.40,0:00:28.02,Name,,0,0,0,,{\fad(140,140)\c&H0090D890}MIRA
-Dialogue: 0,0:00:24.40,0:00:28.02,Sub,,0,0,0,,{\fad(120,120)}Look at him. She's keeping him warm.
-Dialogue: 0,0:00:28.20,0:00:33.31,Name,,0,0,0,,{\fad(140,140)\c&H00C8B4F0}ROWAN
-Dialogue: 0,0:00:28.20,0:00:33.31,Sub,,0,0,0,,{\fad(120,120)}You have one month. Then the sky will notice.
-Dialogue: 0,0:00:40.00,0:00:41.63,Name,,0,0,0,,{\fad(140,140)\c&H0078A8FF}EMBER
-Dialogue: 0,0:00:40.00,0:00:41.63,Sub,,0,0,0,,{\fad(120,120)}They want me gone.
-Dialogue: 0,0:00:45.00,0:00:49.10,Name,,0,0,0,,{\fad(140,140)\c&H0090D890}MIRA
-Dialogue: 0,0:00:45.00,0:00:49.10,Sub,,0,0,0,,{\fad(120,120)}They want to be safe, Ember. It's not the same thing.
-Dialogue: 0,0:00:50.00,0:00:52.35,Name,,0,0,0,,{\fad(140,140)\c&H0078A8FF}EMBER
-Dialogue: 0,0:00:50.00,0:00:52.35,Sub,,0,0,0,,{\fad(120,120)}But I will keep the sky quiet for her.
-Dialogue: 0,0:00:57.60,0:01:01.22,Name,,0,0,0,,{\fad(140,140)\c&H0090D890}MIRA
-Dialogue: 0,0:00:57.60,0:01:01.22,Sub,,0,0,0,,{\fad(120,120)}Fly low. Come back when the harvest is in.
+Dialogue: 0,0:00:02.40,0:00:05.64,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}Bramble. That's not a chicken egg.
+Dialogue: 0,0:00:08.40,0:00:13.39,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H00C8B4F0}ROWAN\N{\r\fad(120,120)}The shell is warm as a furnace, girl. Step away from it.
+Dialogue: 0,0:00:13.60,0:00:17.65,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}It's not a monster. It's just early.
+Dialogue: 0,0:00:17.90,0:00:22.01,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H00C8B4F0}ROWAN\N{\r\fad(120,120)}I have seen what hatches from eggs like that one.
+Dialogue: 0,0:00:24.40,0:00:28.02,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}Look at him. She's keeping him warm.
+Dialogue: 0,0:00:28.20,0:00:33.31,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H00C8B4F0}ROWAN\N{\r\fad(120,120)}You have one month. Then the sky will notice.
+Dialogue: 0,0:00:40.00,0:00:41.63,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0078A8FF}EMBER\N{\r\fad(120,120)}They want me gone.
+Dialogue: 0,0:00:45.00,0:00:49.10,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}They want to be safe, Ember. It's not the same thing.
+Dialogue: 0,0:00:50.00,0:00:52.35,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0078A8FF}EMBER\N{\r\fad(120,120)}But I will keep the sky quiet for her.
+Dialogue: 0,0:00:57.60,0:01:01.22,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}Fly low. Come back when the harvest is in.
 Dialogue: 0,0:00:34.10,0:00:37.20,Card,,0,0,0,,{\fad(600,700)}SIX MONTHS LATER
 Dialogue: 0,0:01:02.60,0:01:06.80,Card,,0,0,0,,{\fad(600,700)}THE EGG THAT WASN'T HERS

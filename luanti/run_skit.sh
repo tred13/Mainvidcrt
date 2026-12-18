@@ -168,7 +168,7 @@ fi
 python3 "$ROOT/tools/script.py" --shift "$SHIFT"
 ( cd "$ROOT" && ffmpeg -hide_banner -loglevel error -y \
     $(tr '\n' ' ' < film/mix.args) \
-    -filter_complex "$(cat film/mix.filter)" \
+    -filter_complex "$(cat film/mix.filter)" -map "[voice]" \
     -c:a pcm_s16le "$OUT/voice.wav" ) || { echo "::error::voice mix failed"; exit 6; }
 ffprobe -v error -show_entries format=duration -of default=nw=1 "$OUT/voice.wav" | sed 's/^/[film] voice /'
 
