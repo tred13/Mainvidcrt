@@ -1,0 +1,6 @@
+out/
+__pycache__/
+*.pyc
+luanti/skit/models/
+luanti/skit/textures/
+luanti/skit/crusader.bbmodel
