@@ -90,7 +90,9 @@ for i in $(seq 1 240); do
   sleep 1
 done
 if [ ! -f "$WORLD/skit_t0" ]; then
-  echo "[film] NO MARKER - log tail:"
+  echo "[film] NO MARKER - the shoot refused to start"
+  grep -a "FRAMING\|CLEARANCE\|CLASH\|framing\|clearance\|refusing\|step error" \
+       "$OUT/stdout.log" | tail -30 || true
   tail -40 "$OUT/minetest.log" 2>/dev/null || true
   kill $MT_PID $WM_PID $XVFB_PID 2>/dev/null
   exit 2
@@ -120,6 +122,11 @@ if grep -aq "ServerError" "$OUT/stdout.log"; then
   FAIL=1
 fi
 # framing: the shoot itself reports how big the cast lands in frame
+if ! grep -aq "\[skit\] clearance OK" "$OUT/stdout.log"; then
+  echo "::error::bodies or scenery intersect during the take:"
+  grep -a "CLASH\|CLEARANCE" "$OUT/stdout.log" | head -10
+  FAIL=1
+fi
 if ! grep -aq "\[skit\] framing OK" "$OUT/stdout.log"; then
   echo "::error::characters are badly framed:"
   grep -a "FRAMING" "$OUT/stdout.log" | head -10
