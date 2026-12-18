@@ -47,7 +47,22 @@ cp "$ROOT/luanti/minetest.conf" "$OLD/minetest.conf"
 
 # ---- the world
 rm -rf "$WORLD" && mkdir -p "$WORLD/worldmods"
-printf 'enable_damage = false\ncreative_mode = true\nbackend = sqlite3\nplayer_backend = sqlite3\nauth_backend = sqlite3\nmod_storage_backend = sqlite3\ngameid = voxelibre\nworld_name = skit\n[end_of_params]\n' > "$WORLD/map_meta.txt"
+# VoxeLibre reads the world seed before anything else and dies on a missing one,
+# and it disallows the v6 mapgen, so the world is v7 with an explicit seed.
+printf '%s\n' \
+  'gameid = voxelibre' \
+  'world_name = skit' \
+  'backend = sqlite3' \
+  'player_backend = sqlite3' \
+  'auth_backend = sqlite3' \
+  'mod_storage_backend = sqlite3' \
+  'enable_damage = false' \
+  'creative_mode = true' \
+  'mg_name = v7' \
+  "seed = ${SKIT_SEED:-20261112}" \
+  'mg_flags = caves,dungeons,light,decorations,biomes,ores' \
+  '[end_of_params]' > "$WORLD/map_meta.txt"
+grep -q '^seed' "$WORLD/map_meta.txt" || { echo "[skit] map_meta has no seed"; exit 4; }
 rm -rf "$WORLD/worldmods/skit"
 cp -r "$ROOT/luanti/skit" "$WORLD/worldmods/skit"
 ls -l "$WORLD/worldmods/skit/models" "$WORLD/worldmods/skit/textures" | sed 's/^/[skit] /'
