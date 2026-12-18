@@ -34,10 +34,45 @@ VO = os.path.join(ROOT, "film", "vo")
 
 
 def duration(path):
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-         "-of", "default=nw=1:nk=1", path], capture_output=True, text=True)
-    return float(out.stdout.strip() or 0)
+    """length of a recording: ffprobe if it is there, otherwise the wav header
+    itself, so that this runs on a bare python too"""
+    try:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=nw=1:nk=1", path], capture_output=True, text=True)
+        d = float(out.stdout.strip() or 0)
+        if d > 0:
+            return d
+    except (OSError, ValueError):
+        pass
+    import struct
+    with open(path, "rb") as fh:
+        head = fh.read(12)
+        if head[:4] != b"RIFF" or head[8:12] != b"WAVE":
+            raise SystemExit("[script] not a wav and no ffprobe: " + path)
+        rate, size = 0, 0
+        while True:
+            ch = fh.read(8)
+            if len(ch) < 8:
+                break
+            cid, n = ch[:4], struct.unpack("<I", ch[4:])[0]
+            if cid == b"fmt ":
+                fmt = fh.read(n)
+                # byte rate at offset 8 already counts channels and bits
+                rate = struct.unpack("<I", fmt[8:12])[0]
+                if rate <= 0:
+                    chans = struct.unpack("<H", fmt[2:4])[0]
+                    sr = struct.unpack("<I", fmt[4:8])[0]
+                    bits = struct.unpack("<H", fmt[14:16])[0]
+                    rate = sr * max(1, chans) * max(1, bits // 8)
+            elif cid == b"data":
+                size = n
+                break
+            else:
+                fh.seek(n, 1)
+        if rate <= 0:
+            raise SystemExit("[script] cannot read the wav header: " + path)
+        return size / float(rate)
 
 
 def ass_time(t):
