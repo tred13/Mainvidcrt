@@ -308,7 +308,7 @@ local function pose_of(a, t, st)
 end
 
 -- world placement of every box of one actor at frame i
-local function pose_actor(a, i)
+local function pose_actor(a, i, rest)
     local tab = a.tab
     local base = (i - 1) * 8
     local x, y, z = tab[base + 1], tab[base + 2], tab[base + 3]
@@ -317,7 +317,9 @@ local function pose_actor(a, i)
     local st = tab[base + 8]
     local o = S.origin
     local t = (i - 1) / HZ
-    local jp = pose_of(a, t, st)
+    -- the pre-flight checks the rest pose, exactly like tools/camera.py, so
+    -- the two gates can never disagree about the same frame
+    local jp = rest and {} or pose_of(a, t, st)
     local mn, mx = {1e9, 1e9, 1e9}, {-1e9, -1e9, -1e9}
     local out = {}
     for k, part in ipairs(a.parts) do
@@ -407,7 +409,7 @@ local function preflight()
     for i = 1, NF, 3 do
         local t = (i - 1) / HZ
         local boxes = {}
-        for k, a in ipairs(order) do boxes[k] = pose_actor(a, i) end
+        for k, a in ipairs(order) do boxes[k] = pose_actor(a, i, true) end
         -- bodies never sink into one another
         for p = 1, #boxes do
             for q = p + 1, #boxes do

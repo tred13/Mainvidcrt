@@ -48,7 +48,8 @@ jobs:
               d = open("luanti/skit/models/%s.obj" % cid).read().splitlines()
               v = sum(l.startswith("v ") for l in d)
               f = sum(l.startswith("f ") for l in d)
-              assert v > 100 and f > 100, cid
+              # a rig is one box list: the wolf is 27 boxes, the anvil is 5
+              assert v >= 8 and f >= 6 and v % 8 == 0, cid + " has no boxes"
               print("  %-8s %4d verts %4d tris" % (cid, v, f))
           p = open("luanti/skit/textures/cast.png", "rb").read()
           assert p[:8] == b"\x89PNG\r\n\x1a\n", "not a png"
