@@ -4,3 +4,5 @@ __pycache__/
 luanti/skit/models/
 luanti/skit/textures/
 luanti/skit/crusader.bbmodel
+luanti/skit/cast.lua
+luanti/skit/cast.bbmodel

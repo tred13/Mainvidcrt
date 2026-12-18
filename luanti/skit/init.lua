@@ -1,16 +1,19 @@
 --[[
-  vidcrit · crusader knight, shot inside a real VoxeLibre world.
+  THE GUARDIAN  ·  a 24 second vertical short, shot inside a real VoxeLibre world
 
-  Everything on screen is the engine's own rendering:
-    * the character is models/crusader.obj + textures/crusader.png, generated
-      from code by tools/mkcharacter.py (no hand modelling)
-    * the set is built from VoxeLibre nodes at run time
-    * the camera is the player's eyes, driven by a keyframe list
-  A marker file tells the CI recorder when the take starts.
+  Nothing on screen is an asset: the four characters are meshes generated from
+  code by tools/mkcast.py, the keep is built from VoxeLibre nodes at run time,
+  the camera is the player's eyes driven by a keyframe list, and the dialogue
+  is buried in post by ffmpeg.  A marker file starts the CI recorder.
 ]]
 
 local LOG = core.log
 local US = core.get_us_time
+local modpath = core.get_modpath("skit")
+local CAST = dofile(modpath .. "/cast.lua")
+
+local DUR = 24.0          -- seconds of film
+local FLOOR = 0.0         -- the courtyard surface sits at the origin height
 
 local function v3(x, y, z) return {x = x, y = y, z = z} end
 local function lerp(a, b, u) return a + (b - a) * u end
@@ -18,39 +21,40 @@ local function smooth(u)
     u = math.max(0.0, math.min(1.0, u))
     return u * u * (3 - 2 * u)
 end
-local function clamp01(u) return math.max(0.0, math.min(1.0, u)) end
 
--- Luanti yaw convention, measured in world: dir.x = -sin(yaw), dir.z = cos(yaw)
-local function yaw_to(dx, dz) return math.atan2(-dx, dz) end
+-- models are authored facing -Z, so this is the yaw that points one at (dx,dz)
+local function face_yaw(dx, dz) return math.atan2(-dx, -dz) end
 
 local S = {
     origin = nil, t0 = nil, player = nil, built = false,
-    knight = nil, cal = nil, logged = false,
+    actors = {}, cal = nil, logged = false, hud = 0,
 }
 
--- ------------------------------------------------------------------ the cast
-core.register_entity("skit:knight", {
-    initial_properties = {
-        visual = "mesh",
-        mesh = "crusader.obj",
-        textures = {"crusader.png"},
-        visual_size = {x = 2.2, y = 2.2, z = 2.2},   -- model is 2.2 blocks tall
-        collisionbox = {-0.45, 0.0, -0.45, 0.45, 2.2, 0.45},
-        physical = false,
-        static_save = false,
-        pointable = false,
-        -- the OBJ already stands with its feet on the entity origin
-        nametag = "",
-    },
-    on_activate = function(self)
-        self.object:set_armor_groups({immortal = 1})
-        self.object:set_properties({physical = false})
-    end,
-    on_step = function() end,
-    get_staticdata = function() return "" end,
-})
+-- ------------------------------------------------------------------- the cast
+for _, c in ipairs(CAST) do
+    core.register_entity("skit:" .. c.id, {
+        initial_properties = {
+            visual = "mesh",
+            mesh = c.mesh,
+            textures = {"cast.png"},
+            -- Luanti normalises a mesh into a unit box; the model is authored
+            -- `height` blocks tall, so visual_size = height brings it back
+            visual_size = {x = c.height, y = c.height, z = c.height},
+            collisionbox = {-0.45, 0.0, -0.45, 0.45, c.height, 0.45},
+            physical = false,
+            static_save = false,
+            pointable = false,
+            nametag = "",
+        },
+        on_activate = function(self)
+            self.object:set_armor_groups({immortal = 1})
+            self.object:set_properties({physical = false})
+        end,
+        get_staticdata = function() return "" end,
+    })
+end
 
--- ------------------------------------------------------------------ the set
+-- -------------------------------------------------------------------- the set
 local function pick(list)
     for _, n in ipairs(list) do
         if core.registered_nodes[n] then return n end
@@ -88,67 +92,175 @@ local function build_set(player)
     S.origin = o
     LOG("action", "[skit] origin " .. core.pos_to_string(o))
 
-    N.grass = pick({"mcl_core:dirt_with_grass", "mcl_core:grass_block"}) or "mcl_core:dirt"
-    N.plank = pick({"mcl_core:wood", "mcl_core:bamboo_plank"}) or "mcl_core:wood"
-    N.log   = pick({"mcl_core:tree", "mcl_core:darktree"}) or N.plank
-    N.stone = pick({"mcl_core:stonebrick", "mcl_core:stone"}) or N.plank
+    N.brick  = pick({"mcl_core:stonebrick", "mcl_core:stone"})
+    N.cobble = pick({"mcl_core:cobble", "mcl_core:stone"})
+    N.plank  = pick({"mcl_core:wood", "mcl_core:darkwood"})
+    N.dark   = pick({"mcl_core:darkwood", "mcl_core:wood"})
+    N.wool   = pick({"mcl_wool:red", "mcl_core:redwool", "mcl_core:stone"})
+    N.torch  = pick({"mcl_torches:torch", "mcl_core:torch"})
+    N.hay    = pick({"mcl_farming:hay_block", "mcl_core:wood"})
+    N.gold   = pick({"mcl_core:goldblock", "mcl_core:stone"})
 
-    local function set(dx, dy, dz, name)
-        if name then
-            pcall(core.set_node, v3(o.x + dx, o.y + dy, o.z + dz), {name = name})
-        end
+    local pending = {}
+    local function put(dx, dy, dz, name)
+        if not name then return end
+        local list = pending[name]
+        if not list then list = {} pending[name] = list end
+        list[#list + 1] = v3(o.x + dx, o.y + dy, o.z + dz)
     end
-
-    -- clearing
-    for dx = -10, 10 do
-        for dz = -10, 10 do
-            core.set_node(v3(o.x + dx, o.y - 1, o.z + dz), {name = N.grass})
-            for dy = 0, 8 do
-                core.set_node(v3(o.x + dx, o.y + dy, o.z + dz), {name = "air"})
+    local function flush()
+        for name, list in pairs(pending) do
+            local ok = pcall(function()
+                if core.bulk_set_node then
+                    core.bulk_set_node(list, {name = name})
+                else
+                    for _, q in ipairs(list) do core.set_node(q, {name = name}) end
+                end
+            end)
+            if not ok then
+                for _, q in ipairs(list) do pcall(core.set_node, q, {name = name}) end
             end
         end
     end
 
-    -- deck: 5 x 5, two courses, surface at o.y + 1
-    for dx = -2, 2 do
-        for dz = -2, 2 do
-            set(dx, 0, dz, N.plank)
-            set(dx, -1, dz, N.plank)
+    -- 1. clear a courtyard in the terrain
+    for dx = -11, 11 do
+        for dz = -10, 9 do
+            for dy = 0, 12 do put(dx, dy, dz, "air") end
         end
     end
-    -- backdrop two blocks behind the knight line
-    for dx = -3, 3 do
-        for dy = 1, 3 do
-            set(dx, dy, 2, N.plank)
+    -- 2. paving: stone courtyard with a cobble path from the gate
+    for dx = -10, 10 do
+        for dz = -9, 5 do
+            local name = N.brick
+            if dx >= -1 and dx <= 1 and dz <= 5 then name = N.cobble end
+            put(dx, -1, dz, name)
         end
-        set(dx, 4, 2, N.log)
     end
-    set(-4, 1, 2, N.log)
-    set(4, 1, 2, N.log)
-    -- a one-block stone cube: a ruler for checking the knight's height on camera
-    set(2, 1, -1, N.stone)
+    -- 3. the keep wall, with a gate you can walk through
+    for dx = -10, 10 do
+        for dy = 0, 5 do
+            local gate = (dx >= -1 and dx <= 1 and dy <= 3)
+            if not gate then put(dx, dy, 6, N.brick) end
+        end
+    end
+    -- battlements on the wall walk
+    for dx = -10, 10, 2 do put(dx, 6, 6, N.brick) end
+    -- 4. two towers, four blocks square, two proud of the wall
+    for _, side in ipairs({-1, 1}) do
+        for i = 0, 3 do
+            for dz = 0, 3 do
+                for dy = 0, 8 do
+                    put(side * (7 + i), dy, 5 + dz, N.brick)
+                end
+            end
+        end
+        for i = 0, 3, 2 do
+            for dz = 0, 3, 3 do put(side * (7 + i), 9, 5 + dz, N.brick) end
+        end
+        -- a hanging banner on the wall face
+        for dx = 0, 1 do
+            for dy = 2, 4 do put(side * (4 + dx), dy, 5, N.wool) end
+        end
+        put(side * 4, 3, 5, N.gold)
+        -- torch on the paving in front of the wall
+        put(side * 3, 0, 4, N.torch)
+    end
+    -- 5. a closed oak door behind the gate: the passage has depth
+    for dx = -1, 1 do
+        for dy = 0, 3 do put(dx, dy, 7, N.dark) end
+    end
+    -- 6. clutter: hay and crates against the wall
+    put(-4, 0, 2, N.hay) put(-4, 1, 2, N.hay) put(-5, 0, 2, N.hay)
+    put(4, 0, 2, N.plank) put(5, 0, 2, N.plank) put(4, 1, 2, N.plank)
+    flush()
 
     S.built = true
 end
 
-local function spawn_knight()
-    local o = S.origin
-    local e = core.add_entity(v3(o.x, o.y + 1.0, o.z), "skit:knight")
-    if not e then
-        LOG("warning", "[skit] knight entity failed to spawn")
-        return
+-- --------------------------------------------------------------------- actors
+-- p / faces are relative to the courtyard origin; y = 0 is the paving
+local ACTORS = {
+    {
+        id = "knight",
+        keys = {{t = 0.00, p = {0.0, 0.0, 5.4}}, {t = 7.20, p = {0.7, 0.0, 0.6}}},
+        faces = {{t = 0.00, p = {0.0, 1.3, -8.0}},
+                 {t = 7.40, p = {-2.6, 1.3, -1.8}},
+                 {t = 17.60, p = {-0.3, 1.1, -7.0}}},
+    },
+    {
+        id = "mage",
+        p = {-2.6, 0.0, -1.8},
+        faces = {{t = 0.00, p = {0.7, 1.4, 0.6}}},
+        sway = 0.06,
+    },
+    {
+        id = "captain",
+        p = {3.0, 0.0, 2.6},
+        faces = {{t = 0.00, p = {0.0, 1.4, -5.0}},
+                 {t = 7.40, p = {0.7, 1.3, 0.6}}},
+        sway = 0.04,
+    },
+    {
+        id = "archer",
+        p = {3.5, 6.0, 6.0},
+        faces = {{t = 0.00, p = {0.0, 1.2, -4.0}}},
+        sway = 0.05,
+    },
+}
+
+-- returns the position at t and whether the actor is on the move (1) or not (0)
+local function path_at(keys, t)
+    local first, last = keys[1], keys[#keys]
+    if t <= first.t then return first.p, 0.0 end
+    if t >= last.t then return last.p, 0.0 end
+    for i = 1, #keys - 1 do
+        local a, b = keys[i], keys[i + 1]
+        if t >= a.t and t <= b.t then
+            local u = smooth((t - a.t) / math.max(1e-3, b.t - a.t))
+            return {x = lerp(a.p[1], b.p[1], u),
+                    y = lerp(a.p[2], b.p[2], u),
+                    z = lerp(a.p[3], b.p[3], u)}, 1.0
+        end
     end
-    LOG("action", "[skit] knight spawned")
-    S.knight = e
+    return last.p, 0.0
 end
 
--- ------------------------------------------------------------------ camera
--- shot list: offset from the deck centre, and where to look
+local function face_at(list, t)
+    local cur = list[1].p
+    for _, k in ipairs(list) do
+        if t >= k.t then cur = k.p end
+    end
+    return cur
+end
+
+local function spawn_cast()
+    local o = S.origin
+    for _, spec in ipairs(ACTORS) do
+        local at = spec.keys and spec.keys[1].p or spec.p
+        local e = core.add_entity(v3(o.x + at[1], o.y + at[2], o.z + at[3]),
+                                  "skit:" .. spec.id)
+        if e then
+            S.actors[#S.actors + 1] = {spec = spec, obj = e}
+            LOG("action", "[skit] spawned " .. spec.id)
+        else
+            LOG("warning", "[skit] could not spawn " .. spec.id)
+        end
+    end
+end
+
+-- --------------------------------------------------------------------- camera
+-- each entry: offset from the courtyard centre and the point it looks at.
+-- two entries with the same t are a cut.
 local CAMERA = {
-    {t = 0.00, off = {-1.60, 1.60, -5.20}, look = {0.00, 1.15, 0.00}},
-    {t = 1.55, off = {-1.50, 1.55, -5.00}, look = {0.00, 1.15, 0.00}},
-    {t = 1.60, off = {-1.90, 1.45, -3.20}, look = {0.00, 1.25, 0.00}},  -- cut: closer
-    {t = 4.40, off = {-1.70, 1.48, -3.00}, look = {0.00, 1.30, 0.00}},
+    {t = 0.00,  off = {0.20, 1.85, -8.20}, look = {0.00, 1.30, 2.00}},
+    {t = 5.60,  off = {0.10, 1.70, -6.90}, look = {0.00, 1.25, 1.20}},
+    {t = 5.60,  off = {2.60, 1.60, -4.40}, look = {-0.60, 1.20, -1.00}},  -- cut
+    {t = 11.60, off = {2.30, 1.55, -3.90}, look = {-0.50, 1.15, -1.10}},
+    {t = 11.60, off = {-1.30, 0.95, -3.20}, look = {0.50, 1.60, -0.30}},  -- cut
+    {t = 17.60, off = {-1.10, 1.05, -2.90}, look = {0.55, 1.60, -0.30}},
+    {t = 17.60, off = {-0.30, 1.50, -6.60}, look = {0.00, 1.30, 2.20}},   -- cut
+    {t = 23.90, off = {-0.20, 3.10, -9.00}, look = {0.00, 1.20, 2.60}},
 }
 
 local function camera_at(t)
@@ -165,13 +277,12 @@ local function camera_at(t)
     end
     local u = (a == b) and 0.0 or smooth((t - a.t) / math.max(1e-3, b.t - a.t))
     local o = S.origin
-    local mx, my, mz = o.x, o.y + 1.0, o.z
-    return v3(mx + lerp(a.off[1], b.off[1], u),
-              my + lerp(a.off[2], b.off[2], u),
-              mz + lerp(a.off[3], b.off[3], u)),
-           v3(mx + lerp(a.look[1], b.look[1], u),
-              my + lerp(a.look[2], b.look[2], u),
-              mz + lerp(a.look[3], b.look[3], u))
+    return v3(o.x + lerp(a.off[1], b.off[1], u),
+              o.y + lerp(a.off[2], b.off[2], u),
+              o.z + lerp(a.off[3], b.off[3], u)),
+           v3(o.x + lerp(a.look[1], b.look[1], u),
+              o.y + lerp(a.look[2], b.look[2], u),
+              o.z + lerp(a.look[3], b.look[3], u))
 end
 
 -- measure the look convention once, then reuse it (repeating it flickers)
@@ -216,18 +327,18 @@ local function aim(player, pos, target)
     end
 end
 
--- ------------------------------------------------------------------- run
+-- ----------------------------------------------------------------------- run
 local function start_timeline()
     S.t0 = US() / 1e6
-    local path = core.get_worldpath() .. "/skit_t0"
-    local f = io.open(path, "w")
-    if f then f:write(tostring(S.t0)) f:close() end
-    LOG("action", "[skit] T0 marker written")
+    local f = io.open(core.get_worldpath() .. "/skit_t0", "w")
+    if f then f:write(string.format("%.3f", S.t0)) f:close() end
+    LOG("action", "[skit] T0 marker written - film running")
 end
 
 core.register_globalstep(function(dtime)
     if not S.player or not S.built or not S.t0 then return end
     local t = US() / 1e6 - S.t0
+    local o = S.origin
 
     local pos, target = camera_at(t)
     pcall(function()
@@ -235,49 +346,68 @@ core.register_globalstep(function(dtime)
         aim(S.player, pos, target)
     end)
 
-    -- the knight turns slowly so the whole model reads on camera
-    if S.knight and S.knight:get_pos() then
-        local o = S.origin
-        local yaw = yaw_to(pos.x - o.x, pos.z - o.z) + 0.35 * smooth(t / 4.4)
+    for _, a in ipairs(S.actors) do
+        local spec = a.spec
+        local pp, moving = path_at(spec.keys or {{t = 0, p = spec.p}}, t)
+        local fx, fy, fz = pp.x, pp.y, pp.z
+        local look = face_at(spec.faces, t)
+        local yaw
+        if moving > 0.1 and spec.keys then
+            -- walking: face the way we are going
+            local dir = face_at({{t = 0, p = spec.keys[#spec.keys].p}}, 0)
+            yaw = face_yaw(dir[1] - spec.keys[1].p[1], dir[3] - spec.keys[1].p[3])
+        else
+            yaw = face_yaw(look[1] - fx, look[3] - fz)
+        end
+        if spec.sway and not spec.keys then
+            yaw = yaw + math.sin(t * 0.8) * (spec.sway or 0)
+        end
+        local bob = 0.0
+        if moving > 0.1 and spec.keys then
+            bob = 0.05 * math.abs(math.sin(t * 7.0))
+        end
         pcall(function()
-            S.knight:set_yaw(yaw)
-            S.knight:set_pos(v3(o.x, o.y + 1.0, o.z))
+            a.obj:set_pos(v3(o.x + fx, o.y + fy + bob, o.z + fz))
+            a.obj:set_yaw(yaw)
         end)
     end
 
-    S.hud = (S.hud or 0) + 1
-    if S.hud % 10 == 0 then
+    -- keep the light where the film wants it
+    S.hud = S.hud + 1
+    if S.hud % 40 == 0 then
+        pcall(function() core.set_timeofday(0.30) end)
         pcall(function()
             S.player:hud_set_flags({hotbar = false, healthbar = false,
                                     crosshair = false, wielditem = false,
                                     breathbar = false, minimap = false, chat = false})
         end)
     end
-    if S.hud == 4 or S.hud == 40 or S.hud == 150 then hide_hud(S.player) end
+    if t > DUR + 6 then
+        pcall(function() S.player:set_pos(v3(o.x, o.y + 30, o.z)) end)
+    end
 end)
 
 local function on_join(player)
     S.player = player
     pcall(function() player:set_physics_override({speed = 0, jump = 0, gravity = 0}) end)
     pcall(function() player:set_armor_groups({immortal = 1}) end)
-    pcall(function() player:set_fov(66, false) end)
+    pcall(function() player:set_fov(55, false) end)
     hide_hud(player)
-    pcall(function() player:set_clouds({density = 0.25, thickness = 3}) end)
-    pcall(function() core.set_timeofday(0.26) end)
+    pcall(function() player:set_clouds({density = 0.35, thickness = 4}) end)
+    pcall(function() core.set_timeofday(0.30) end)
 
     core.after(1.0, function()
         local ok, err = pcall(build_set, player)
         if not ok then LOG("warning", "[skit] build_set failed: " .. tostring(err)) end
-        local ok2, err2 = pcall(spawn_knight)
-        if not ok2 then LOG("warning", "[skit] spawn failed: " .. tostring(err2)) end
-        core.after(2.5, function()
-            pcall(function()
-                player:set_pos(v3(S.origin.x - 2.4, S.origin.y + 2.85, S.origin.z - 5.6))
-            end)
-            core.after(2.0, start_timeline)
+        local ok2, err2 = pcall(spawn_cast)
+        if not ok2 then LOG("warning", "[skit] cast failed: " .. tostring(err2)) end
+        core.after(4.0, function()
+            local o = S.origin
+            pcall(function() player:set_pos(v3(o.x, o.y + 1.85, o.z - 8.2)) end)
+            core.after(2.5, start_timeline)
         end)
     end)
 end
 
 core.register_on_joinplayer(on_join)
-LOG("action", "[skit] loaded")
+LOG("action", "[skit] film loaded, " .. #CAST .. " characters")

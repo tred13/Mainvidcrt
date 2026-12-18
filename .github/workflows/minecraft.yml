@@ -1,4 +1,4 @@
-name: minecraft · knight
+name: film · the guardian
 
 on:
   push:
@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  # fast, no rendering: the character is generated and structurally checked
+  # fast, no rendering: the cast is generated and structurally checked
   checks:
-    name: character code
+    name: cast code
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -16,54 +16,63 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Generate the knight from code
-        run: python3 tools/mkcharacter.py luanti/skit
+      - name: Generate the cast from code
+        run: python3 tools/mkcast.py luanti/skit
       - name: Show what was generated
         run: |
-          ls -l luanti/skit/models luanti/skit/textures luanti/skit/crusader.bbmodel
+          ls -l luanti/skit/models luanti/skit/textures luanti/skit/cast.lua
           python3 - <<'PY'
-          import json
-          m = json.load(open("luanti/skit/crusader.bbmodel"))
-          print("bbmodel", m["meta"]["format_version"], len(m["elements"]), "elements")
-          d = open("luanti/skit/models/crusader.obj").read().splitlines()
-          print("obj", sum(l.startswith("v ") for l in d), "verts",
-                sum(l.startswith("f ") for l in d), "tris")
-          p = open("luanti/skit/textures/crusader.png", "rb").read()
+          import json, re
+          laps = json.load(open("luanti/skit/cast.bbmodel"))
+          print("bbmodel", laps["meta"]["format_version"], len(laps["elements"]), "elements")
+          cast = open("luanti/skit/cast.lua").read()
+          ids = re.findall(r'id = "(\w+)"', cast)
+          print("cast:", ids)
+          assert len(ids) == 4, "expected four characters"
+          for cid in ids:
+              d = open("luanti/skit/models/%s.obj" % cid).read().splitlines()
+              v = sum(l.startswith("v ") for l in d)
+              f = sum(l.startswith("f ") for l in d)
+              assert v > 100 and f > 100, cid
+              print("  %-8s %4d verts %4d tris" % (cid, v, f))
+          p = open("luanti/skit/textures/cast.png", "rb").read()
           assert p[:8] == b"\x89PNG\r\n\x1a\n", "not a png"
-          print("png ok", len(p), "bytes")
+          print("atlas ok", len(p), "bytes")
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: knight-assets
+          name: cast-assets
           path: |
-            luanti/skit/models/crusader.obj
-            luanti/skit/textures/crusader.png
-            luanti/skit/crusader.bbmodel
+            luanti/skit/models/*.obj
+            luanti/skit/textures/cast.png
+            luanti/skit/cast.bbmodel
+            luanti/skit/cast.lua
           retention-days: 30
 
-  # the shoot: real engine, real world, real capture
+  # the film: real engine, real world, real capture, then grade + subtitles
   shoot:
-    name: shoot in engine
+    name: shoot the film
     needs: checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install engine + display + recorder
+      - name: Install engine + display + recorder + arabic fonts
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq software-properties-common
-          # Ubuntu 24.04 ships an engine too old for VoxeLibre >= 0.92
+          # Ubuntu 24.04 ships an engine too old for VoxeLibre
           ok=0
           for attempt in 1 2 3; do
             sudo add-apt-repository -y ppa:minetestdevs/stable || true
             sudo apt-get update -qq || true
             sudo apt-get install -y -qq minetest xvfb openbox x11-utils ffmpeg \
-              unzip curl libgl1-mesa-dri libglx-mesa0 mesa-utils || true
+              unzip curl libgl1-mesa-dri libglx-mesa0 mesa-utils \
+              fonts-noto-core fonts-dejavu-core fonts-hosny-amiri || true
             ENGINE="$(command -v luanti || command -v minetest || true)"
             [ -n "$ENGINE" ] || { echo "no engine yet"; continue; }
             VER="$("$ENGINE" --version | head -1)"
@@ -75,24 +84,21 @@ jobs:
             sleep 5
           done
           [ "$ok" = "1" ] || { echo "::error::engine older than 5.10 — refusing to run"; exit 1; }
+          echo "--- arabic fonts:"; fc-list :lang=ar | head -5
 
       - name: Shoot
         run: bash luanti/run_skit.sh
 
       - name: Engine log tail
         if: always()
-        run: tail -50 out/luanti/minetest.log out/luanti/stdout.log 2>/dev/null || true
+        run: tail -40 out/luanti/minetest.log out/luanti/stdout.log 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: knight-take
+          name: film
           path: |
-            out/luanti/scene.mp4
-            out/luanti/scene.gif
-            out/luanti/stills/*.png
+            out/film/**
+            out/luanti/take_raw.mp4
             out/luanti/*.log
-            out/luanti/crusader.bbmodel
-            out/luanti/crusader.obj
-            out/luanti/crusader.png
           retention-days: 30
