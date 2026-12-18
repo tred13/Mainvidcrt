@@ -21,16 +21,22 @@ math.atan2 = math.atan2 or function(y, x) return math.atan(y / x) end
 CLOCK = 0
 vector = {}
 function vector.rotate(v, r)
-    -- the same extrinsic Z-X-Y order the engine's set_rotation uses
-    local cz, sz = math.cos(r.z or 0), math.sin(r.z or 0)
-    local x = v.x * cz - v.y * sz
-    local y = v.x * sz + v.y * cz
-    local z = v.z
-    local cx, sx = math.cos(r.x or 0), math.sin(r.x or 0)
-    local y2 = y * cx - z * sx
-    local z2 = y * sx + z * cx
-    local cy, sy = math.cos(r.y or 0), math.sin(r.y or 0)
-    return {x = x * cy + z2 * sy, y = y2, z = -x * sy + z2 * cy}
+    -- copied verbatim from Luanti's builtin/common/vector.lua
+    local sinpitch, cospitch = math.sin(-(r.x or 0)), math.cos(r.x or 0)
+    local sinyaw, cosyaw = math.sin(-(r.y or 0)), math.cos(r.y or 0)
+    local sinroll, cosroll = math.sin(-(r.z or 0)), math.cos(r.z or 0)
+    local m = {
+        {sinyaw * sinpitch * sinroll + cosyaw * cosroll,
+         sinyaw * sinpitch * cosroll - cosyaw * sinroll,
+         sinyaw * cospitch},
+        {cospitch * sinroll, cospitch * cosroll, -sinpitch},
+        {cosyaw * sinpitch * sinroll - sinyaw * cosroll,
+         cosyaw * sinpitch * cosroll + sinyaw * sinroll,
+         cosyaw * cospitch},
+    }
+    return {x = m[1][1] * v.x + m[1][2] * v.y + m[1][3] * v.z,
+            y = m[2][1] * v.x + m[2][2] * v.y + m[2][3] * v.z,
+            z = m[3][1] * v.x + m[3][2] * v.y + m[3][3] * v.z}
 end
 
 local function noop() end

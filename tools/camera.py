@@ -132,12 +132,23 @@ SHOTS = [
 
 
 def rot(v, x=0.0, y=0.0, z=0.0):
-    cz, sz = math.cos(z), math.sin(z)
-    v = (v[0] * cz - v[1] * sz, v[0] * sz + v[1] * cz, v[2])
-    cx, sx = math.cos(x), math.sin(x)
-    v = (v[0], v[1] * cx - v[2] * sx, v[1] * sx + v[2] * cx)
-    cy, sy = math.cos(y), math.sin(y)
-    return (v[0] * cy + v[2] * sy, v[1], -v[0] * sy + v[2] * cy)
+    """Luanti's own rotation matrix, copied from builtin/common/vector.lua so
+    that what is checked here is exactly what the engine will render"""
+    sinpitch, cospitch = math.sin(-x), math.cos(x)
+    sinyaw, cosyaw = math.sin(-y), math.cos(y)
+    sinroll, cosroll = math.sin(-z), math.cos(z)
+    m = (
+        (sinyaw * sinpitch * sinroll + cosyaw * cosroll,
+         sinyaw * sinpitch * cosroll - cosyaw * sinroll,
+         sinyaw * cospitch),
+        (cospitch * sinroll, cospitch * cosroll, -sinpitch),
+        (cosyaw * sinpitch * sinroll - sinyaw * cosroll,
+         cosyaw * sinpitch * cosroll + sinyaw * sinroll,
+         cosyaw * cospitch),
+    )
+    return (m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
+            m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
+            m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2])
 
 
 class World:
@@ -213,8 +224,8 @@ def az_of(spec, yaw):
     if isinstance(spec, (int, float)):
         return float(spec)
     tag, off = spec[0], (spec[1] if len(spec) > 1 else 0.0)
-    # the rig faces -Z at yaw 0, so the facing direction is (-sin y, -cos y)
-    front = math.degrees(math.atan2(-math.cos(yaw), -math.sin(yaw)))
+    # Luanti's own rotation: a rig at yaw 0 faces -Z and facing = (sin y, -cos y)
+    front = math.degrees(math.atan2(-math.cos(yaw), math.sin(yaw)))
     return {"F": front, "B": front + 180.0,
             "L": front - 90.0, "R": front + 90.0}[tag] + off
 

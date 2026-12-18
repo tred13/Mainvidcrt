@@ -97,7 +97,7 @@ class Body:
         self.state = 2
 
     def lie(self):
-        self.pr = -math.pi / 2      # a quadruped goes down on its side
+        self.pr = math.pi / 2       # a quadruped goes down on its left side
         self.state = 3
         self.goal = None
         self.speed = 0.0
@@ -139,7 +139,8 @@ class Body:
                 self.vx = dx / d * v
                 self.vz = dz / d * v
                 if self.name != "bale":
-                    self.yaw = math.atan2(-dx, -dz)
+                    # Luanti: a rig at yaw 0 faces -Z, and facing = (sin, -cos)
+                    self.yaw = math.atan2(dx, -dz)
                 self.state = 1
         elif self.on_ground and not self.free:
             self.vx = self.vz = 0.0
@@ -218,14 +219,14 @@ def build():
         # ---------------------------------------------------------- 2. the hole
         (11.40, lambda: wick.walk_to(-1.90, 0.85, 1.35)),
         (13.10, lambda: wick.walk_to(0.35, 1.05, 1.10)),
-        (13.90, lambda: (wick.stop(), wick.face(180), setattr(wick, "state", 4))),
+        (13.90, lambda: (wick.stop(), wick.face(0), setattr(wick, "state", 4))),
         (15.40, lambda: (wick.walk_to(0.40, -0.62, 1.1), wick.face(180))),
         (17.00, lambda: wick.face(194)),
         (25.40, lambda: (wick.jump(0.0, 8.80, 2.10), wick.face(180))),
         # -------------------------------------------------------- 3. the anvil
         (26.60, lambda: wick.walk_to(-3.60, 0.40, 1.9)),
-        (28.90, lambda: (wick.stop(), wick.face(35), setattr(wick, "state", 4))),
-        (29.58, lambda: (wick.lie(), wick.face(35))),
+        (28.90, lambda: (wick.stop(), wick.face(45), setattr(wick, "state", 4))),
+        (29.58, lambda: (wick.lie(), wick.face(45))),
         (29.62, lambda: setattr(anvil, "held", False)),
         # --------------------------------------------------------- 4. the hay
         (33.60, lambda: wick.getup()),
@@ -239,18 +240,18 @@ def build():
         # -------------------------------------------------------- 5. the pulley
         (44.00, lambda: wick.getup()),
         (44.50, lambda: wick.walk_to(-3.60, 0.40, 1.7)),
-        (47.00, lambda: (wick.stop(), wick.face(35), setattr(wick, "state", 5),
+        (47.00, lambda: (wick.stop(), wick.face(45), setattr(wick, "state", 5),
                          anvil.hold(PULLEY["x"] + 0.05, ANVIL_HIGH_Y, PULLEY["z"]))),
         (52.00, lambda: setattr(wick, "state", 4)),
         (57.50, lambda: setattr(anvil, "held", False)),
-        (58.10, lambda: (wick.lie(), wick.face(35))),
+        (58.10, lambda: (wick.lie(), wick.face(45))),
         # ------------------------------------------------------------ wooly
         (18.00, lambda: wooly.walk_to(2.60, 1.20, 1.7)),
         (19.60, lambda: wooly.walk_to(2.30, -1.20, 1.7)),
         (21.30, lambda: (wooly.stop(), wooly.face(250), setattr(wooly, "state", 0))),
-        (23.20, lambda: wooly.walk_to(2.40, 1.20, 1.4)),
-        (25.30, lambda: (wooly.stop(), wooly.face(240), setattr(wooly, "state", 6))),
-        (33.30, lambda: (setattr(wooly, "state", 0), wooly.walk_to(1.60, 2.40, 1.2))),
+        (23.20, lambda: wooly.walk_to(3.10, 2.60, 1.4)),
+        (25.30, lambda: (wooly.stop(), wooly.face(255), setattr(wooly, "state", 6))),
+        (33.30, lambda: (setattr(wooly, "state", 0), wooly.walk_to(2.90, 3.10, 1.2))),
         (35.20, lambda: (wooly.stop(), wooly.face(210), setattr(wooly, "state", 6))),
         (42.70, lambda: (setattr(wooly, "state", 0), wooly.walk_to(2.30, 0.60, 1.3))),
         (44.80, lambda: (wooly.stop(), wooly.face(250), setattr(wooly, "state", 6))),
