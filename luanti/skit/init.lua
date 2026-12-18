@@ -210,10 +210,12 @@ local ACTORS = {
 }
 
 -- returns the position at t and whether the actor is on the move (1) or not (0)
+local function as_v(a) return {x = a[1], y = a[2], z = a[3]} end
+
 local function path_at(keys, t)
     local first, last = keys[1], keys[#keys]
-    if t <= first.t then return first.p, 0.0 end
-    if t >= last.t then return last.p, 0.0 end
+    if t <= first.t then return as_v(first.p), 0.0 end
+    if t >= last.t then return as_v(last.p), 0.0 end
     for i = 1, #keys - 1 do
         local a, b = keys[i], keys[i + 1]
         if t >= a.t and t <= b.t then
@@ -223,7 +225,7 @@ local function path_at(keys, t)
                     z = lerp(a.p[3], b.p[3], u)}, 1.0
         end
     end
-    return last.p, 0.0
+    return as_v(last.p), 0.0
 end
 
 local function face_at(list, t)
@@ -335,9 +337,8 @@ local function start_timeline()
     LOG("action", "[skit] T0 marker written - film running")
 end
 
-core.register_globalstep(function(dtime)
+local function step(t)
     if not S.player or not S.built or not S.t0 then return end
-    local t = US() / 1e6 - S.t0
     local o = S.origin
 
     local pos, target = camera_at(t)
@@ -384,6 +385,18 @@ core.register_globalstep(function(dtime)
     end
     if t > DUR + 6 then
         pcall(function() S.player:set_pos(v3(o.x, o.y + 30, o.z)) end)
+    end
+end
+
+core.register_globalstep(function(dtime)
+    if not S.player or not S.built or not S.t0 then return end
+    local t = US() / 1e6 - S.t0
+    local ok, err = pcall(step, t)
+    if not ok then
+        S.errors = (S.errors or 0) + 1
+        if S.errors < 3 then
+            LOG("warning", "[skit] step error: " .. tostring(err))
+        end
     end
 end)
 

@@ -103,6 +103,31 @@ ffmpeg -hide_banner -loglevel error -y \
   "$OUT/take_raw.mp4"
 REC=$?
 
+# ---- quality gate: a black take or a dead server must fail the job loudly
+if ! kill -0 $MT_PID 2>/dev/null; then
+  echo "::error::engine died during the take"
+  grep -a "ServerError" "$OUT/stdout.log" | head -3 || true
+  FAIL=1
+fi
+if grep -aq "ServerError" "$OUT/stdout.log"; then
+  echo "::error::lua error during the take:"
+  grep -a "ServerError" "$OUT/stdout.log" | head -3
+  FAIL=1
+fi
+YAVG="$(ffmpeg -hide_banner -nostats -i "$OUT/take_raw.mp4" \
+        -vf "signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null - 2>/dev/null \
+        | awk -F= '/YAVG/{s+=$2;n++} END{if(n==0)print 0; else printf "%.1f", s/n}')"
+echo "[film] take mean luma: ${YAVG:-0}"
+if awk -v y="${YAVG:-0}" 'BEGIN{exit !(y < 12)}'; then
+  echo "::error::the take is black (mean luma ${YAVG:-0}) - not shipping it"
+  FAIL=1
+fi
+if [ "${FAIL:-0}" = "1" ]; then
+  cp -f "$OUT/stdout.log" "$OUT/film_failed_stdout.log" 2>/dev/null || true
+  kill $MT_PID $WM_PID $XVFB_PID 2>/dev/null
+  exit 5
+fi
+
 # ---- a score, synthesised here: wind bed + two low drones
 ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "anoisesrc=color=brown:amplitude=0.10:duration=$TAKE:sample_rate=48000" \
@@ -148,6 +173,7 @@ cp -f "$ROOT/luanti/skit/models/"*.obj "$FILM/" 2>/dev/null || true
 cp -f "$ROOT/luanti/skit/textures/cast.png" "$FILM/" 2>/dev/null || true
 cp -f "$ROOT/luanti/skit/cast.bbmodel" "$FILM/" 2>/dev/null || true
 cp -f "$ROOT/luanti/skit/cast.lua" "$FILM/" 2>/dev/null || true
+cp -f "$OUT/stdout.log" "$FILM/engine.log" 2>/dev/null || true
 cat > "$FILM/README.txt" <<TXT
 THE GUARDIAN / الْحَامِي
 vertical short, 24 s, 1080x1920, 30 fps
