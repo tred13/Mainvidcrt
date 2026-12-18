@@ -1,0 +1,11 @@
+[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=2400:all=1[v1];
+[2:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=8400:all=1[v2];
+[3:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=13600:all=1[v3];
+[4:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=17900:all=1[v4];
+[5:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=24400:all=1[v5];
+[6:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=28200:all=1[v6];
+[7:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=40000:all=1[v7];
+[8:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=45000:all=1[v8];
+[9:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=50000:all=1[v9];
+[10:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=57600:all=1[v10];
+[v1][v2][v3][v4][v5][v6][v7][v8][v9][v10]amix=inputs=10:duration=longest:normalize=0,alimiter=limit=0.9[voice]

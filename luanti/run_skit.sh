@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Shoot THE GUARDIAN: 24 s vertical short inside Luanti + VoxeLibre, then grade,
-# subtitle and score it with ffmpeg.  Everything is generated from code.
+# Shoot THE EGG THAT WASN'T HERS: a 68 s vertical short inside Luanti +
+# VoxeLibre, with recorded dialogue, then grade, subtitles and score it with
+# ffmpeg.  Every image and every sound is generated from code.
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,7 +13,9 @@ WORLD="$SHARE/worlds/skit"
 GAME="$SHARE/games/voxelibre"
 VL_URL="${VL_URL:-https://cdn.content.luanti.org/uploads/3e11bd7181.zip}"
 
-W=810 H=1440 FPS=30 TAKE=25.0
+W=810 H=1440 FPS=30
+DUR=68.0                 # length of the film
+TAKE=70.5                # we record a little past the end
 FW=1080 FH=1920
 
 mkdir -p "$OUT/stills" "$FILM/stills" "$WORLD/worldmods" "$SHARE/games"
@@ -29,6 +32,13 @@ fi
 
 # ---- the cast: generated from code, never drawn by hand
 python3 "$ROOT/tools/mkcast.py" "$ROOT/luanti/skit"
+
+# ---- the dialogue: subtitles, lip sync and the audio mix from one table
+python3 "$ROOT/tools/script.py"
+[ -f "$ROOT/luanti/skit/lines.lua" ] || { echo "[film] no lines.lua"; exit 4; }
+VOICE_BYTES="$(du -cb "$ROOT"/film/vo/*.wav | tail -1 | cut -f1)"
+echo "[film] dialogue: $(ls "$ROOT"/film/vo/*.wav | wc -l) recorded lines, $VOICE_BYTES bytes"
+[ "$VOICE_BYTES" -gt 500000 ] || { echo "[film] the recorded dialogue is missing"; exit 4; }
 
 # ---- VoxeLibre
 if [ ! -d "$GAME" ] || [ ! -f "$GAME/game.conf" ]; then
@@ -68,6 +78,7 @@ grep -q '^seed' "$WORLD/map_meta.txt" || { echo "[film] map_meta has no seed"; e
 rm -rf "$WORLD/worldmods/skit"
 cp -r "$ROOT/luanti/skit" "$WORLD/worldmods/skit"
 ls -l "$WORLD/worldmods/skit/models" "$WORLD/worldmods/skit/textures" | sed 's/^/[film] /'
+[ -f "$WORLD/worldmods/skit/lines.lua" ] || { echo "[film] lines.lua did not ship"; exit 4; }
 
 # ---- display
 export DISPLAY=:99
@@ -83,20 +94,26 @@ export SDL_VIDEODRIVER=x11
       > "$OUT/stdout.log" 2>&1 &
 MT_PID=$!
 
-echo "[film] waiting for the take marker"
-for i in $(seq 1 240); do
+echo "[film] waiting for the take marker (pre-flight in the engine)"
+for i in $(seq 1 360); do
   [ -f "$WORLD/skit_t0" ] && break
   kill -0 $MT_PID 2>/dev/null || { echo "[film] engine exited early"; break; }
   sleep 1
 done
 if [ ! -f "$WORLD/skit_t0" ]; then
   echo "[film] NO MARKER - the shoot refused to start"
-  grep -a "FRAMING\|CLEARANCE\|CLASH\|framing\|clearance\|refusing\|step error" \
-       "$OUT/stdout.log" | tail -30 || true
+  grep -a "FRAMING\|CLEARANCE\|CLASH\|framing\|clearance\|refusing\|step error\|cast failed\|build_set" \
+       "$OUT/stdout.log" | tail -40 || true
   tail -40 "$OUT/minetest.log" 2>/dev/null || true
   kill $MT_PID $WM_PID $XVFB_PID 2>/dev/null
   exit 2
 fi
+
+# how far behind the timeline the first captured frame lands
+T0="$(cat "$WORLD/skit_t0")"
+START="$(date +%s.%N)"
+SHIFT="$(python3 -c "import sys;print(max(0.0,min(2.0,float(sys.argv[1])-float(sys.argv[2]))))" "$START" "$T0")"
+echo "[film] capture starts ${SHIFT}s after T0 - dialogue and subtitles will be shifted by that"
 
 echo "[film] recording ${TAKE}s"
 ffmpeg -hide_banner -loglevel error -y \
@@ -121,18 +138,17 @@ if grep -aq "ServerError" "$OUT/stdout.log"; then
   grep -a "ServerError" "$OUT/stdout.log" | head -3
   FAIL=1
 fi
-# framing: the shoot itself reports how big the cast lands in frame
 if ! grep -aq "\[skit\] clearance OK" "$OUT/stdout.log"; then
   echo "::error::bodies or scenery intersect during the take:"
-  grep -a "CLASH\|CLEARANCE" "$OUT/stdout.log" | head -10
+  grep -a "CLASH\|CLEARANCE" "$OUT/stdout.log" | head -12
   FAIL=1
 fi
 if ! grep -aq "\[skit\] framing OK" "$OUT/stdout.log"; then
   echo "::error::characters are badly framed:"
-  grep -a "FRAMING" "$OUT/stdout.log" | head -10
+  grep -a "FRAMING" "$OUT/stdout.log" | head -12
   FAIL=1
 fi
-grep -a "FRAMING\|framing OK" "$OUT/stdout.log" || true
+grep -a "FRAMING\|framing OK\|CLEARANCE\|clearance OK" "$OUT/stdout.log" || true
 
 YAVG="$(ffmpeg -hide_banner -nostats -i "$OUT/take_raw.mp4" \
         -vf "signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null - 2>/dev/null \
@@ -148,69 +164,96 @@ if [ "${FAIL:-0}" = "1" ]; then
   exit 5
 fi
 
+# ---- the dialogue track, cut from film/vo with the measured shift
+python3 "$ROOT/tools/script.py" --shift "$SHIFT"
+( cd "$ROOT" && ffmpeg -hide_banner -loglevel error -y \
+    $(tr '\n' ' ' < film/mix.args) \
+    -filter_complex "$(cat film/mix.filter)" \
+    -c:a pcm_s16le "$OUT/voice.wav" ) || { echo "::error::voice mix failed"; exit 6; }
+ffprobe -v error -show_entries format=duration -of default=nw=1 "$OUT/voice.wav" | sed 's/^/[film] voice /'
+
 # ---- a score, synthesised here: wind bed + two low drones
 ffmpeg -hide_banner -loglevel error -y \
-  -f lavfi -i "anoisesrc=color=brown:amplitude=0.10:duration=$TAKE:sample_rate=48000" \
+  -f lavfi -i "anoisesrc=color=brown:amplitude=0.09:duration=$TAKE:sample_rate=48000" \
   -f lavfi -i "sine=frequency=55:duration=$TAKE:sample_rate=48000" \
   -f lavfi -i "sine=frequency=82.5:duration=$TAKE:sample_rate=48000" \
-  -filter_complex "\
-[0:a]lowpass=f=700,volume=0.20[w];\
-[1:a]volume=0.055[a1];\
-[2:a]volume=0.030[a2];\
+  -filter_complex "[0:a]lowpass=f=650,volume=0.24[w];\
+[1:a]volume=0.050[a1];\
+[2:a]volume=0.028[a2];\
 [w][a1][a2]amix=inputs=3:duration=first:normalize=0,\
-afade=t=in:st=0:d=2.5,afade=t=out:st=21.5:d=3.5[o]" \
-  -map "[o]" -c:a aac -b:a 128k -ac 2 "$FILM/bed.m4a" || true
+afade=t=in:st=0:d=3.0,afade=t=out:st=63:d=6.0[o]" \
+  -map "[o]" -c:a pcm_s16le "$OUT/bed.wav" || true
 
-# ---- grade: 9:16 at 1080x1920, Arabic dialogue burned in
-echo "[film] arabic fonts available: $(fc-list :lang=ar 2>/dev/null | wc -l)"
-( cd "$ROOT" && ffmpeg -hide_banner -loglevel error -y \
-    -i "$OUT/take_raw.mp4" -i "$FILM/bed.m4a" \
-    -filter_complex "[0:v]scale=${FW}:${FH}:flags=lanczos,setsar=1,subtitles=film/subs.ass[v]" \
-    -map "[v]" -map 1:a -r 30 -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
-    -c:a aac -b:a 128k -movflags +faststart -shortest \
-    "$FILM/al-hami_1080x1920.mp4" ) || \
-( cd "$ROOT" && ffmpeg -hide_banner -loglevel error -y \
-    -i "$OUT/take_raw.mp4" \
-    -filter_complex "[0:v]scale=${FW}:${FH}:flags=lanczos,setsar=1,subtitles=film/subs.ass[v]" \
-    -map "[v]" -r 30 -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
-    -movflags +faststart "$FILM/al-hami_1080x1920.mp4" )
+LEN="$(python3 -c "import sys;print(max(20.0,float(sys.argv[1])-float(sys.argv[2])))" "$DUR" "$SHIFT")"
+echo "[film] cutting the film to ${LEN}s"
 
-for t in 1 4 7 10 13 16 19 22; do
-  ffmpeg -hide_banner -loglevel error -y -ss "$t" -i "$FILM/al-hami_1080x1920.mp4" \
+# ---- grade: 9:16 at 1080x1920, English dialogue burned in, voices + score
+ffmpeg -hide_banner -loglevel error -y \
+  -i "$OUT/take_raw.mp4" -i "$OUT/voice.wav" -i "$OUT/bed.wav" \
+  -filter_complex "[0:v]scale=${FW}:${FH}:flags=lanczos,setsar=1,\
+subtitles=$ROOT/film/subs.ass[v];\
+[2:a]volume=0.32[b];\
+[1:a][b]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]" \
+  -map "[v]" -map "[a]" -t "$LEN" -r 30 \
+  -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
+  -c:a aac -b:a 160k -movflags +faststart \
+  "$FILM/the-egg_1080x1920.mp4" || { echo "::error::encode failed"; exit 7; }
+
+DUR_OUT="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$FILM/the-egg_1080x1920.mp4")"
+echo "[film] finished film: ${DUR_OUT}s"
+if awk -v d="$DUR_OUT" 'BEGIN{exit !(d < 62)}'; then
+  echo "::error::the film is shorter than a minute (${DUR_OUT}s)"
+  exit 8
+fi
+
+for t in 2 9 15 24 33 40 48 58 65; do
+  ffmpeg -hide_banner -loglevel error -y -ss "$t" -i "$FILM/the-egg_1080x1920.mp4" \
          -frames:v 1 "$FILM/stills/take_${t}.png" || true
 done
-ffmpeg -hide_banner -loglevel error -y -i "$FILM/al-hami_1080x1920.mp4" \
-       -vf "fps=0.5,scale=300:-1,tile=4x3" -frames:v 1 "$FILM/sheet.png" || true
-ffmpeg -hide_banner -loglevel error -y -ss 13 -i "$FILM/al-hami_1080x1920.mp4" \
+ffmpeg -hide_banner -loglevel error -y -i "$FILM/the-egg_1080x1920.mp4" \
+       -vf "fps=0.19,scale=300:-1,tile=4x3" -frames:v 1 "$FILM/sheet.png" || true
+ffmpeg -hide_banner -loglevel error -y -ss 58 -i "$FILM/the-egg_1080x1920.mp4" \
        -frames:v 1 "$FILM/poster.png" || true
-ffmpeg -hide_banner -loglevel error -y -i "$FILM/al-hami_1080x1920.mp4" \
-       -vf "fps=10,scale=360:-1:flags=neighbor,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse" \
-       "$FILM/al-hami.gif" || true
+ffmpeg -hide_banner -loglevel error -y -i "$FILM/the-egg_1080x1920.mp4" \
+       -vf "fps=8,scale=360:-1:flags=neighbor,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse" \
+       "$FILM/the-egg.gif" || true
 
 # ---- keep everything that made the film, next to the film
 cp -f "$ROOT/film/subs.ass" "$FILM/" 2>/dev/null || true
 cp -f "$ROOT/luanti/skit/models/"*.obj "$FILM/" 2>/dev/null || true
-cp -f "$ROOT/luanti/skit/textures/cast.png" "$FILM/" 2>/dev/null || true
+cp -f "$ROOT/luanti/skit/textures/"*.png "$FILM/" 2>/dev/null || true
 cp -f "$ROOT/luanti/skit/cast.bbmodel" "$FILM/" 2>/dev/null || true
 cp -f "$ROOT/luanti/skit/cast.lua" "$FILM/" 2>/dev/null || true
+cp -f "$ROOT/luanti/skit/lines.lua" "$FILM/" 2>/dev/null || true
+cp -f "$ROOT"/film/vo/*.wav "$FILM/" 2>/dev/null || true
+cp -f "$OUT/voice.wav" "$OUT/bed.wav" "$FILM/" 2>/dev/null || true
 cp -f "$OUT/stdout.log" "$FILM/engine.log" 2>/dev/null || true
+cp -f "$OUT/take_raw.mp4" "$FILM/take_raw_810x1440.mp4" 2>/dev/null || true
 cat > "$FILM/README.txt" <<TXT
-THE GUARDIAN / الْحَامِي
-vertical short, 24 s, 1080x1920, 30 fps
+THE EGG THAT WASN'T HERS
+vertical short, 68 s, 1080x1920, 30 fps, English dialogue
+
+A hen sits on an egg that is not hers.  It hatches a dragon.  The village
+gives her a month; the dragon grows; the sky is promised to be kept quiet.
 
 made only by code:
-  tools/mkcast.py   four characters (knight, mage, archer, captain) -> obj + pixel atlas
-  luanti/skit       the keep, the blocking, the camera, the timing
-  film/subs.ass     the dialogue, burned in by ffmpeg
+  tools/mkcast.py   5 rigs from box lists (mira, rowan, bramble the hen,
+                    ember the dragon, spark the hatchling)
+  tools/script.py   one table of dialogue -> subtitles + lip sync + audio mix
+  film/vo/*.wav     the recorded voices (Mira, Rowan, Ember)
+  luanti/skit       the village, the blocking, the six shots, the camera
   ffmpeg            capture, grade, score, subtitles
 
-engine : Luanti + VoxeLibre (real world, real render, headless X)
+self-checks that gate the build:
+  [skit] framing OK      every shot has its subject at a readable size
+  [skit] clearance OK    no body, wing, tail or staff ever intersects
+  luma gate              a black take is never shipped
 TXT
 
 kill $MT_PID 2>/dev/null; sleep 1; kill -9 $MT_PID 2>/dev/null
 kill $WM_PID $XVFB_PID 2>/dev/null
 echo "[film] recorder exit: $REC"
-grep -a "\[skit\]" "$OUT/minetest.log" | tail -30 || true
+grep -a "\[skit\]" "$OUT/minetest.log" | tail -40 || true
 ls -l "$FILM"
 ffprobe -v error -show_entries format=duration,size -of default=nw=1 \
-        "$FILM/al-hami_1080x1920.mp4" || true
+        "$FILM/the-egg_1080x1920.mp4" || true

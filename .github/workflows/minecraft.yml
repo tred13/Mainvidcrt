@@ -1,4 +1,4 @@
-name: film · the guardian
+name: film · the egg that wasn't hers
 
 on:
   push:
@@ -18,6 +18,9 @@ jobs:
           python-version: "3.11"
       - name: Generate the cast from code
         run: python3 tools/mkcast.py luanti/skit
+
+      - name: Cut the dialogue (subtitles + lip sync + audio mix)
+        run: python3 tools/script.py
       - name: Blocking pre-flight (no body may intersect another body or the scenery)
         run: python3 tools/blocking_check.py luanti/skit/cast.lua
 
@@ -31,7 +34,10 @@ jobs:
           cast = open("luanti/skit/cast.lua").read()
           ids = re.findall(r'id = "(\w+)"', cast)
           print("cast:", ids)
-          assert len(ids) == 4, "expected four characters"
+          assert len(ids) == 5, "expected five characters"
+          lines = re.findall(r'who = "(\w+)"', open("luanti/skit/lines.lua").read())
+          print("dialogue:", lines)
+          assert len(lines) == 10, "expected ten recorded lines"
           for cid in ids:
               d = open("luanti/skit/models/%s.obj" % cid).read().splitlines()
               v = sum(l.startswith("v ") for l in d)
@@ -64,7 +70,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install engine + display + recorder + arabic fonts
+      - name: Install engine + display + recorder + subtitle font
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq software-properties-common
@@ -75,7 +81,7 @@ jobs:
             sudo apt-get update -qq || true
             sudo apt-get install -y -qq minetest xvfb openbox x11-utils ffmpeg \
               unzip curl libgl1-mesa-dri libglx-mesa0 mesa-utils \
-              fonts-noto-core fonts-dejavu-core fonts-hosny-amiri || true
+              fonts-dejavu-core || true
             ENGINE="$(command -v luanti || command -v minetest || true)"
             [ -n "$ENGINE" ] || { echo "no engine yet"; continue; }
             VER="$("$ENGINE" --version | head -1)"
@@ -87,7 +93,7 @@ jobs:
             sleep 5
           done
           [ "$ok" = "1" ] || { echo "::error::engine older than 5.10 — refusing to run"; exit 1; }
-          echo "--- arabic fonts:"; fc-list :lang=ar | head -5
+          echo "--- subtitle font:"; fc-list | grep -ci dejavu || true
 
       - name: Shoot
         run: bash luanti/run_skit.sh

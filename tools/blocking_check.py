@@ -1,34 +1,21 @@
 #!/usr/bin/env python3
-"""Pre-flight for the blocking: no body may ever pass through another body or
-through the scenery.  Mirrors the maths in luanti/skit/init.lua so a bad
-placement is caught here, in a second, instead of after a 13 minute shoot.
+"""Local pre-flight for the film: walk the blocking in maths and report the
+smallest gap between any two bodies, before spending a CI run on it.
 
     python3 tools/blocking_check.py luanti/skit/cast.lua
+
+This is a mirror of the engine's own check (luanti/skit/init.lua):
+pose(t)  ->  joint angles  ->  world AABB per box  ->  gap between bodies.
+Scenery is not covered here; the engine checks that too, and refuses to write
+the take marker if anything intersects.
 """
 import math
 import re
 import sys
 
 MARGIN = 0.25
-
-
-def parse_cast(path):
-    src = open(path, encoding="utf-8").read()
-    chars = {}
-    for blk in re.finditer(r'\{id = "(\w+)", height = ([\d.]+), joints = \{(.*?)\n  \},'
-                           r' parts = \{(.*?)\n  \}\},', src, re.S):
-        cid, h, joints_s, parts_s = blk.groups()
-        joints = {m.group(1): [float(m.group(i)) for i in (2, 3, 4)]
-                  for m in re.finditer(r'(\w+) = \{([-\d.]+), ([-\d.]+), ([-\d.]+)\}', joints_s)}
-        parts = []
-        for m in re.finditer(r'\{n = "(\w+)", j = "(\w+)", m = "\w+", f = (?:nil|"\w+"),\s*'
-                             r'a = \{([-\d.]+), ([-\d.]+), ([-\d.]+)\}, '
-                             r'b = \{([-\d.]+), ([-\d.]+), ([-\d.]+)\}\}', parts_s):
-            parts.append((m.group(1), m.group(2),
-                          [float(m.group(i)) for i in (3, 4, 5)],
-                          [float(m.group(i)) for i in (6, 7, 8)]))
-        chars[cid] = {"h": float(h), "joints": joints, "parts": parts}
-    return chars
+DUR = 68.0
+STEP = 0.25
 
 
 def smooth(u):
@@ -36,149 +23,225 @@ def smooth(u):
     return u * u * (3 - 2 * u)
 
 
-def lerp(a, b, u):
-    return a + (b - a) * u
+def rot(v, x=0.0, y=0.0, z=0.0):
+    """extrinsic Z-X-Y, the same order the engine uses for set_rotation"""
+    cz, sz = math.cos(z), math.sin(z)
+    v = (v[0] * cz - v[1] * sz, v[0] * sz + v[1] * cz, v[2])
+    cx, sx = math.cos(x), math.sin(x)
+    v = (v[0], v[1] * cx - v[2] * sx, v[1] * sx + v[2] * cx)
+    cy, sy = math.cos(y), math.sin(y)
+    return (v[0] * cy + v[2] * sy, v[1], -v[0] * sy + v[2] * cy)
 
 
-def rotx(v, p):
-    c, s = math.cos(p), math.sin(p)
-    return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]
+def parse_cast(path):
+    text = open(path).read()
+    chars = {}
+    for block in re.split(r'\{id = "', text)[1:]:
+        cid = block.split('"')[0]
+        joints = {}
+        jblock = block.split("joints = {")[1].split("}, parts = {")[0]
+        for name, a, b, c in re.findall(r"(\w+) = \{(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\}", jblock):
+            joints[name] = (float(a), float(b), float(c))
+        parts = []
+        for m in re.finditer(
+                r'\{n = "(\w+)", j = "(\w+)", m = "\w+", f = (?:\w+|"\w+"),\s*'
+                r'a = \{(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\}, '
+                r'b = \{(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\}', block):
+            n, j, ax, ay, az, bx, by, bz = m.groups()
+            a = (float(ax), float(ay), float(az))
+            b = (float(bx), float(by), float(bz))
+            piv = joints[j]
+            centre = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+            half = ((b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2)
+            parts.append(dict(
+                n=n, j=j, half=half,
+                rel=(centre[0] - piv[0], centre[1] - piv[1], centre[2] - piv[2]),
+                pivot=piv))
+        height = float(re.search(r"height = ([\d.]+)", block).group(1))
+        chars[cid] = dict(joints=joints, parts=parts, height=height)
+    if not chars:
+        raise SystemExit("no characters found in " + path)
+    return chars
 
 
-def roty(v, a):
-    c, s = math.cos(a), math.sin(a)
-    return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]
+def parse_block(path):
+    text = open(path).read()
+    blk = text.split("local BLOCK = {")[1].split("\n}\n")[0]
+    blk = blk.replace("HIDDEN_Y", "-40.0")
+    out = {}
+    for m in re.finditer(r"\n    (\w+) = \{\n(.*?)\n    \},", blk, re.S):
+        rows = []
+        for r in re.finditer(r"\{\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+),"
+                             r"\s*(-?[\d.]+),\s*(-?[\d.]+)\}", m.group(2)):
+            rows.append(tuple(float(g) for g in r.groups()))
+        out[m.group(1)] = rows
+    return out
 
 
-def pose(a, t):
-    spec = a["spec"]
-    moving = False
-    if spec.get("walk"):
-        w = spec["walk"]
-        u = smooth((t - w["t0"]) / max(1e-3, w["t1"] - w["t0"]))
-        moving = w["t0"] <= t <= w["t1"]
-        a["x"] = lerp(w["from"][0], w["to"][0], u)
-        a["z"] = lerp(w["from"][1], w["to"][1], u)
-    look = spec["faces"][0][1]
-    for k in spec["faces"]:
-        if t >= k[0]:
-            look = k[1]
-    dx, dz = look[0] - a["x"], look[2] - a["z"]
-    if moving:
-        w = spec["walk"]
-        dx, dz = w["to"][0] - w["from"][0], w["to"][1] - w["from"][1]
-    if abs(dx) + abs(dz) > 1e-4:
-        a["yaw"] = math.atan2(-dx, -dz)
-    if spec.get("sway") and not moving:
-        a["yaw"] += math.sin(t * 0.7) * spec["sway"]
-    jp = {"head": 0.0, "arm_l": 0.0, "arm_r": 0.0, "leg_l": 0.0, "leg_r": 0.0}
+def parse_lines(path):
+    out = []
+    for m in re.finditer(r'\{id = "(\w+)", who = "(\w+)", t0 = ([\d.]+), t1 = ([\d.]+)\}', open(path).read()):
+        out.append((m.group(2), float(m.group(3)), float(m.group(4))))
+    return out
+
+
+def actor_pos(keys, t):
+    if t <= keys[0][0]:
+        k = keys[0]
+        return k[1], k[2], k[3], math.radians(k[4])
+    if t >= keys[-1][0]:
+        k = keys[-1]
+        return k[1], k[2], k[3], math.radians(k[4])
+    for a, b in zip(keys, keys[1:]):
+        if a[0] <= t <= b[0]:
+            u = smooth((t - a[0]) / max(1e-3, b[0] - a[0]))
+            return (a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u,
+                    a[3] + (b[3] - a[3]) * u,
+                    math.radians(a[4] + (b[4] - a[4]) * u))
+    k = keys[0]
+    return k[1], k[2], k[3], math.radians(k[4])
+
+
+def speed_at(keys, t):
+    x0, z0, y0, _ = actor_pos(keys, t - 0.12)
+    x1, z1, y1, _ = actor_pos(keys, t + 0.12)
+    return math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2 + (y1 - y0) ** 2) / 0.24
+
+
+def pose(cid, joints, keys, lines, t):
+    jp = {}
+
+    def add(j, x=0.0, z=0.0):
+        px, pz = jp.get(j, (0.0, 0.0))
+        jp[j] = (px + x, pz + z)
+
+    sp = speed_at(keys, t)
+    walking = sp > 0.25
+    line = any(w == cid and t >= a - 0.10 and t <= b + 0.10 for w, a, b in lines)
     bob = 0.0
-    if moving:
-        sw = math.sin(t * 8.6)
-        jp["leg_l"] = 0.62 * sw
-        jp["leg_r"] = -0.62 * sw
-        jp["arm_l"] = -0.55 * sw
-        jp["arm_r"] = 0.55 * sw
-        jp["head"] = 0.05 * math.sin(t * 4.3)
-        bob = 0.035 * abs(sw)
-    else:
-        idle = math.sin(t * 1.4) * 0.05
-        jp["arm_l"] = idle
-        jp["arm_r"] = -idle
-        jp["head"] = math.sin(t * 0.8) * 0.04
-    lift = spec.get("lift")
-    if lift:
-        w = 0.0
-        if lift["t0"] < t < lift["t3"]:
-            if t < lift["t1"]:
-                w = smooth((t - lift["t0"]) / (lift["t1"] - lift["t0"]))
-            elif t > lift["t2"]:
-                w = 1.0 - smooth((t - lift["t2"]) / (lift["t3"] - lift["t2"]))
-            else:
-                w = 1.0
-        jp[lift["joint"]] += w * lift["angle"]
-    return jp, bob
+    if "leg_l" in joints and "leg_r" in joints:
+        amp = 0.62 if walking else 0.03
+        f = (5.6 + sp * 0.9) if walking else 1.1
+        sw = math.sin(t * f)
+        add("leg_l", amp * sw)
+        add("leg_r", -amp * sw)
+        if "fleg_l" in joints and "fleg_r" in joints:
+            add("fleg_l", -0.5 * amp * sw)
+            add("fleg_r", 0.5 * amp * sw)
+        if walking:
+            bob = 0.035 * abs(sw)
+    if "arm_l" in joints and "arm_r" in joints:
+        if walking:
+            sw = math.sin(t * (5.6 + sp * 0.9))
+            add("arm_l", -0.55 * sw)
+            add("arm_r", 0.55 * sw)
+        else:
+            idle = math.sin(t * 1.15) * 0.05
+            add("arm_l", idle)
+            add("arm_r", -idle)
+        if line:
+            add("arm_l", -0.35 + 0.18 * math.sin(t * 5.1) * (1.0 if cid == "rowan" else 0.7))
+    if "head" in joints:
+        nod = (0.085 * math.sin(t * 5.6) + 0.05) if line else 0.0
+        add("head", math.sin(t * 0.83 + 1.2) * 0.05 + nod)
+    if "neck" in joints:
+        add("neck", math.sin(t * 0.71) * 0.035 + (0.04 if line else 0.0))
+    if "jaw" in joints:
+        add("jaw", (0.16 + 0.14 * abs(math.sin(t * 9.4))) if line else 0.0)
+    if "wing_l" in joints and "wing_r" in joints:
+        fold, flap = 0.0, 0.03 * math.sin(t * 1.3)
+        if cid == "bramble":
+            fold = 0.42
+            burst = 0.0
+            if 21.5 < t < 24.2:
+                burst = 0.55 * abs(math.sin(t * 9.0))
+            if t > 55.0:
+                burst = 0.30 * abs(math.sin(t * 5.0))
+            flap += burst
+        elif cid in ("ember", "spark"):
+            spread = smooth((t - 56.0) / 2.2)
+            fold = 1.22 * (1.0 - spread) - 0.05
+            if t > 58.0:
+                flap = (0.30 + 0.25 * smooth((t - 58.0) / 6.0)) * math.sin((t - 58.0) * 7.2)
+        add("wing_l", 0.0, fold + flap)
+        add("wing_r", 0.0, -(fold + flap))
+    if "tail" in joints:
+        add("tail", math.sin(t * 0.77 + 0.4) * 0.10, math.sin(t * 0.52) * 0.05)
+    if "tail2" in joints:
+        add("tail2", math.sin(t * 0.77 - 0.2) * 0.12, math.sin(t * 0.61) * 0.06)
+    return jp, bob, line
 
 
-def aabb(actor, cast, t):
-    cid = actor["spec"]["id"]
-    c = cast[cid]
-    jp, bob = pose(actor, t)
-    x, z = actor["x"], actor["z"]
-    ca, sa = math.cos(actor["yaw"]), math.sin(actor["yaw"])
+def aabb(ch, keys, lines, t):
+    jp, bob, _ = pose(ch["id"], ch["joints"], keys, lines, t)
+    ax, az, ay, yaw = actor_pos(keys, t)
     mn = [1e9] * 3
     mx = [-1e9] * 3
-    for _n, j, a, b in c["parts"]:
-        ctr = [(a[i] + b[i]) / 2.0 for i in range(3)]
-        h = [(b[i] - a[i]) / 2.0 for i in range(3)]
-        pv = c["joints"][j]
-        p = jp.get(j, 0.0)
-        r = rotx([ctr[i] - pv[i] for i in range(3)], p)
-        w = roty([pv[i] + r[i] for i in range(3)], actor["yaw"])
-        wc = [x + w[0], bob + w[1], z + w[2]]
-        cp, sp = math.cos(p), math.sin(p)
-        ext = [abs(ca) * h[0] + abs(sa * sp) * h[1] + abs(sa * cp) * h[2],
-               abs(cp) * h[1] + abs(sp) * h[2],
-               abs(sa) * h[0] + abs(ca * sp) * h[1] + abs(ca * cp) * h[2]]
+    for p in ch["parts"]:
+        jx, jz = jp.get(p["j"], (0.0, 0.0))
+        rel = rot(p["rel"], jx, 0.0, jz)
+        loc = (p["pivot"][0] + rel[0], p["pivot"][1] + rel[1], p["pivot"][2] + rel[2])
+        w = rot(loc, 0.0, yaw, 0.0)
+        c = (ax + w[0], ay + bob + w[1], az + w[2])
+        e = [0.0, 0.0, 0.0]
+        for k in range(3):
+            axis = tuple(1.0 if i == k else 0.0 for i in range(3))
+            col = rot(axis, jx, yaw, jz)
+            h = p["half"][k]
+            for i in range(3):
+                e[i] += abs(col[i]) * h
         for i in range(3):
-            mn[i] = min(mn[i], wc[i] - ext[i])
-            mx[i] = max(mx[i], wc[i] + ext[i])
-    return mn, mx
+            mn[i] = min(mn[i], c[i] - e[i])
+            mx[i] = max(mx[i], c[i] + e[i])
+    return mn, mx, ay
 
 
-def gap(A, B):
-    return max(max(B[0][i] - A[1][i], A[0][i] - B[1][i]) for i in range(3))
-
-
-# ------------------------------------------------------------------ blocking
-SHOW = [
-    {"id": "knight", "walk": {"t0": 0.8, "t1": 3.6, "from": [0.5, 3.4], "to": [0.7, 0.7]},
-     "faces": [[0.0, [0.4, 1.3, -6.0]], [3.8, [-2.2, 1.2, -0.6]], [17.2, [0.2, 1.2, -6.0]]],
-     "lift": {"t0": 12.4, "t1": 12.9, "t2": 16.2, "t3": 16.7, "joint": "arm_r", "angle": -2.0}},
-    {"id": "mage", "stand": [-2.2, -0.6], "faces": [[0.0, [0.9, 1.4, 0.5]]], "sway": 0.05},
-    {"id": "captain", "stand": [2.6, 2.2],
-     "faces": [[0.0, [0.4, 1.4, -6.0]], [4.0, [0.9, 1.3, 0.5]]]},
-    {"id": "archer", "stand": [-2.6, 2.2],
-     "faces": [[0.0, [0.4, 1.3, -4.0]], [4.0, [-2.2, 1.3, -0.6]]]},
-]
-# scenery the clearance check knows about (world coords, origin at the courtyard)
-PROPS = []
-for (dx, dz, dy) in [(-6, 3, 0), (-6, 3, 1), (-7, 3, 0), (5, 3, 0), (5, 3, 1), (6, 3, 0),
-                     (-6, 6, 0), (6, 6, 0)]:
-    PROPS.append(([dx, dy, dz], [dx + 1, dy + 1, dz + 1]))
+def gap(a, b):
+    return max(max(b[0][i] - a[1][i], a[0][i] - b[1][i]) for i in range(3))
 
 
 def main():
-    cast = parse_cast(sys.argv[1] if len(sys.argv) > 1 else "luanti/skit/cast.lua")
-    actors = []
-    for spec in SHOW:
-        start = spec["walk"]["from"] if spec.get("walk") else spec["stand"]
-        actors.append({"spec": spec, "x": start[0], "z": start[1], "yaw": 0.0})
-    worst, at, bad = 99.0, 0.0, 0
-    t = 0.0
-    while t <= 24.001:
-        boxes = [aabb(a, cast, t) for a in actors]
-        for i in range(len(boxes)):
-            for j in range(i + 1, len(boxes)):
-                g = gap(boxes[i], boxes[j])
-                if g < worst:
-                    worst, at = g, t
+    cast_path = sys.argv[1] if len(sys.argv) > 1 else "luanti/skit/cast.lua"
+    chars = parse_cast(cast_path)
+    block = parse_block("luanti/skit/init.lua")
+    lines = parse_lines("luanti/skit/lines.lua")
+    for cid in block:
+        if cid not in chars:
+            raise SystemExit("blocking for unknown character " + cid)
+        chars[cid]["id"] = cid
+    ids = [c for c in sorted(block) if c in chars]
+    print("[check] characters:", ", ".join(ids))
+    print("[check] %d boxes, %d lines of dialogue, %d s of film"
+          % (sum(len(chars[c]["parts"]) for c in ids), len(lines), int(DUR)))
+
+    worst, worst_at, clashes = 99.0, 0.0, 0
+    steps = int(DUR / STEP)
+    for s in range(steps + 1):
+        t = s * STEP
+        boxes = {}
+        hidden = {}
+        for c in ids:
+            mn, mx, ay = aabb(chars[c], block[c], lines, t)
+            boxes[c] = (mn, mx)
+            hidden[c] = ay < -5.0
+        for i, a in enumerate(ids):
+            for b in ids[i + 1:]:
+                if hidden[a] and hidden[b]:
+                    continue
+                g = gap(boxes[a], boxes[b])
                 if g < MARGIN:
-                    bad += 1
-                    print("  CLASH %s/%s t=%.2f gap=%.2f"
-                          % (SHOW[i]["id"], SHOW[j]["id"], t, g))
-            for pr in PROPS:
-                g = gap(boxes[i], (pr[0], pr[1]))
+                    clashes += 1
+                    if clashes <= 10:
+                        print("[check] CLASH %s/%s t=%.2f gap=%.2f" % (a, b, t, g))
                 if g < worst:
-                    worst, at = g, t
-                if g < MARGIN:
-                    bad += 1
-                    print("  CLASH %s/scenery t=%.2f gap=%.2f" % (SHOW[i]["id"], t, g))
-        t += 0.25
-    print("min gap %.2f at t=%.2f   clashes=%d   %s"
-          % (worst, at, bad, "OK" if bad == 0 else "BAD"))
-    raise SystemExit(0 if bad == 0 else 1)
+                    worst, worst_at = g, t
+    print("[check] tightest gap %.2f blocks at t=%.2f, clashes=%d" % (worst, worst_at, clashes))
+    if clashes:
+        print("[check] FAIL - spread the blocking (scenery is checked in the engine)")
+        return 1
+    print("[check] OK - nothing intersects (scenery is checked in the engine)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
