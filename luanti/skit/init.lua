@@ -163,7 +163,7 @@ local function build_set(player)
     for _, n in ipairs(SET.nodes) do
         local kind = n[1]
         put(n[2], n[3], n[4], N[kind] or N.grass)
-        if kind ~= "dug" and kind ~= "flower" and kind ~= "tuft" then
+        if kind ~= "dug" and kind ~= "flower" and kind ~= "tuft" and kind ~= "dirt" then
             S.props[#S.props + 1] = {
                 min = {o.x + n[2], o.y + n[3], o.z + n[4]},
                 max = {o.x + n[2] + 1, o.y + n[3] + 1, o.z + n[4] + 1},
@@ -341,9 +341,11 @@ local function pose_actor(a, i, rest)
         end
         out[k] = {c = c, e = e, rot = rot}
         if not hidden then
+            local lo = {c.x - e[1], c.y - e[2], c.z - e[3]}
+            local hi = {c.x + e[1], c.y + e[2], c.z + e[3]}
             for q = 1, 3 do
-                if c[q] - e[q] < mn[q] then mn[q] = c[q] - e[q] end
-                if c[q] + e[q] > mx[q] then mx[q] = c[q] + e[q] end
+                if lo[q] < mn[q] then mn[q] = lo[q] end
+                if hi[q] > mx[q] then mx[q] = hi[q] end
             end
         end
     end
@@ -434,6 +436,7 @@ local function preflight()
             for _, pr in ipairs(S.props) do
                 -- the bale is meant to hit the haystack: that is what bounces it
                 local hay = order[p].id == "bale" and t > 38.4 and t < 39.4
+                -- and the floor of the pit is ground, not scenery
                 if not boxes[p].hidden and not hay then
                     local g = gap(boxes[p], pr)
                     if g < MARGIN then
@@ -467,7 +470,14 @@ local function preflight()
                                     local nx, ny = project(cam, tgt, p)
                                     local w = math.max(math.abs(nx), math.abs(ny))
                                     if w > clip_worst then clip_worst = w end
-                                    if w > 1.0 then S.clip = S.clip + 1 end
+                                    if w > 1.0 then
+                                        S.clip = S.clip + 1
+                                        if S.clip < 7 then
+                                            LOG("action", string.format(
+                                                "[skit] FRAMING %s t=%.2f corner %d at %.3f",
+                                                id, t, corner, w))
+                                        end
+                                    end
                                 end
                             end
                         end

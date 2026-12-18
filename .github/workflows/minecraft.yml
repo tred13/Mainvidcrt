@@ -30,6 +30,11 @@ jobs:
       - name: The camera (every frame of every shot solved, then checked)
         run: python3 tools/camera.py
 
+      - name: Run the film's own pre-flight, in real Lua, without an engine
+        run: |
+          python3 -m pip install --quiet lupa
+          python3 tools/preflight_test.py
+
       - name: Show what was generated
         run: |
           ls -l luanti/skit/models luanti/skit/textures luanti/skit/cast.lua

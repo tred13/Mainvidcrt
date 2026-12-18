@@ -38,7 +38,6 @@ python3 "$ROOT/tools/camera.py"   || { echo "[film] a shot would cut a body or s
 for f in cast.lua motion.lua camera.lua scenery.lua lines.lua; do
   [ -f "$ROOT/luanti/skit/$f" ] || { echo "[film] missing $f"; exit 4; }
 done
-python3 "$ROOT/tools/blocking_check.py" "$ROOT/luanti/skit/cast.lua" || true
 
 # ---- the dialogue: subtitles, lip sync and the audio mix from one table
 python3 "$ROOT/tools/script.py"

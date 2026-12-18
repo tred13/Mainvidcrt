@@ -368,7 +368,8 @@ def main():
     report = []
     prev = None
     for si, (t0, t1, subs, style, az, el, pad, only) in enumerate(SHOTS):
-        f0, f1 = int(t0 * w.hz), min(w.n - 1, int(t1 * w.hz))
+        # a cut owns the frame it lands on: the previous shot ends one short
+        f0, f1 = int(t0 * w.hz), min(w.n - 1, int(t1 * w.hz) - 1)
         azoff = choose_az(w, scene, subs, az, el, pad, f0, f1)
         if azoff:
             print("[camera] shot %d: camera swung %+d deg to keep the set out of the way"
