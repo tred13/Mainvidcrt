@@ -216,12 +216,12 @@ def build():
         (14.90, lambda: (setattr(bale, "free", True), setattr(bale, "vz", -1.35))),
         (15.90, lambda: (setattr(bo, "vz", -0.9), setattr(bo, "on_ground", False),
                          setattr(bo, "state", 2), bo.face(0))),
-        (16.20, lambda: bo.lie()),
+        (16.20, lambda: (bo.stop(), setattr(bo, "state", 0))),
         (18.80, lambda: bo.getup()),
         # ----------------------------------------------------- 4. the plank
         (19.10, lambda: bo.walk_to(6.90, 1.70, 3.0)),
         (21.40, lambda: (bo.stop(), bo.face(180), setattr(bo, "state", 5))),
-        (22.40, lambda: bo.lie()),
+        (22.40, lambda: (bo.stop(), setattr(bo, "state", 0))),
         (25.00, lambda: (bo.getup(), bo.face(180))),
         (25.60, lambda: bo.walk_to(1.90, 1.40, 3.0)),
         (27.00, lambda: (bo.stop(), bo.face(0))),
@@ -231,23 +231,23 @@ def build():
         # ------------------------------------------------------- 6. the wolf
         (32.60, lambda: (wick.walk_to(-3.10, 1.10, 2.2), wick.face(0))),
         (34.40, lambda: wick.walk_to(-3.50, 3.30, 1.8)),
-        (36.40, lambda: (wick.stop(), wick.lie(), wick.face(90))),
+        (36.40, lambda: (wick.stop(), wick.face(90), setattr(wick, "state", 0))),
         (37.20, lambda: (bo.stop(), bo.face(90), setattr(bo, "state", 4))),
         (39.60, lambda: (bo.face(-20), setattr(bo, "state", 5))),
         (41.40, lambda: (bo.face(10), setattr(bo, "state", 0))),
         # ------------------------------------------------------ 7. the sheep
         (43.20, lambda: (setattr(wooly, "state", 0), wooly.walk_to(-0.90, 4.45, 1.7))),
-        (46.20, lambda: (wooly.stop(), wooly.lie(), wooly.face(270))),
+        (46.20, lambda: (wooly.stop(), wooly.face(270), setattr(wooly, "state", 6))),
         # -------------------------------------------------------- 8. he gives in
         (48.60, lambda: (bo.walk_to(2.30, 3.20, 2.2), setattr(bo, "state", 1))),
         (51.20, lambda: (bo.stop(), bo.walk_to(2.30, 4.35, 1.4))),
-        (52.60, lambda: (bo.stop(), bo.lie(), bo.face(90))),
+        (52.60, lambda: (bo.stop(), bo.face(96), setattr(bo, "state", 0))),
         # ------------------------------------------------------- 9. the relief
         (54.20, lambda: (setattr(nan, "state", 0), nan.walk_to(0.10, 1.40, 3.4))),
         (60.40, lambda: (nan.stop(), nan.face(0), setattr(nan, "state", 0))),
         (65.80, lambda: (nan.walk_to(4.90, 3.30, 2.4), setattr(nan, "state", 1))),
         (68.40, lambda: (nan.stop(), nan.walk_to(5.00, 4.30, 1.4))),
-        (70.20, lambda: (nan.stop(), nan.lie(), nan.face(90))),
+        (70.20, lambda: (nan.stop(), nan.face(84), setattr(nan, "state", 0))),
     ]
     ev.sort(key=lambda e: e[0])
 

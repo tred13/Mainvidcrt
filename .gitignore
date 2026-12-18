@@ -6,3 +6,9 @@ luanti/skit/textures/
 luanti/skit/crusader.bbmodel
 luanti/skit/cast.lua
 luanti/skit/cast.bbmodel
+film/frames/
+film/skins/
+film/subs.ass
+film/mix.args
+film/mix.filter
+film/mix.ass

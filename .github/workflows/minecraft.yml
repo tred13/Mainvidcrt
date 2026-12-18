@@ -6,42 +6,56 @@ on:
   workflow_dispatch:
 
 jobs:
-  # fast, no rendering: the cast is generated and structurally checked
+  # fast, no rendering: every generator runs, every check has to pass
   checks:
     name: cast code
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Generate the cast from code
-        run: python3 tools/mkcast.py luanti/skit
+          cache: pip
+      - name: numpy + a subtitle font
+        run: |
+          python3 -m pip install --quiet numpy
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
 
-      - name: Cut the dialogue (subtitles + lip sync + audio mix)
-        run: python3 tools/script.py
-      - name: The set, one block at a time
-        run: python3 tools/scenery.py
+      - name: Generate the cast, the skins and the set
+        run: |
+          python3 tools/mkcast.py luanti/skit
+          python3 tools/skins.py
+          python3 tools/scenery.py
 
       - name: The physics (no body may go through the floor, or through a wall)
         run: python3 tools/motion.py
 
-      - name: The camera (every frame of every shot solved, then checked)
+      - name: The camera (one lens per shot, every frame projected back into it)
         run: python3 tools/camera.py
 
-      - name: Run the film's own pre-flight, in real Lua, without an engine
+      - name: The dialogue (subtitles + audio mix from one table)
+        run: python3 tools/script.py
+
+      - name: One frame, end to end, to prove the renderer runs here
         run: |
-          python3 -m pip install --quiet lupa
-          python3 tools/preflight_test.py
+          python3 tools/render.py 150
+          python3 - <<'PY'
+          import struct
+          p = open("film/frames/00150.png", "rb").read()
+          assert p[:8] == b"\x89PNG\r\n\x1a\n", "not a png"
+          w, h = struct.unpack(">II", p[16:24])
+          print("frame", w, "x", h, len(p), "bytes")
+          assert (w, h) == (1080, 1920)
+          PY
+          rm -rf film/frames
 
       - name: Show what was generated
         run: |
-          ls -l luanti/skit/models luanti/skit/textures luanti/skit/cast.lua
+          ls -l luanti/skit/cast.lua film/skins film/subs.ass
           python3 - <<'PY'
-          import json, re
-          laps = json.load(open("luanti/skit/cast.bbmodel"))
-          print("bbmodel", laps["meta"]["format_version"], len(laps["elements"]), "elements")
+          import re
           cast = open("luanti/skit/cast.lua").read()
           ids = re.findall(r'id = "(\w+)"', cast)
           print("cast:", ids)
@@ -49,70 +63,42 @@ jobs:
           lines = re.findall(r'who = "(\w+)"', open("luanti/skit/lines.lua").read())
           print("dialogue:", lines)
           assert len(lines) == 11, "expected eleven recorded lines"
-          for cid in ids:
-              d = open("luanti/skit/models/%s.obj" % cid).read().splitlines()
-              v = sum(l.startswith("v ") for l in d)
-              f = sum(l.startswith("f ") for l in d)
-              # a rig is one box list: the wolf is 27 boxes, the anvil is 5
-              assert v >= 8 and f >= 6 and v % 8 == 0, cid + " has no boxes"
-              print("  %-8s %4d verts %4d tris" % (cid, v, f))
-          p = open("luanti/skit/textures/cast.png", "rb").read()
-          assert p[:8] == b"\x89PNG\r\n\x1a\n", "not a png"
-          print("atlas ok", len(p), "bytes")
+          ass = open("film/subs.ass").read()
+          assert "Comic Neue" in ass, "the subtitles are not in Comic Neue"
+          print("subtitles ok", len(ass), "bytes")
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: cast-assets
           path: |
-            luanti/skit/models/*.obj
-            luanti/skit/textures/cast.png
-            luanti/skit/cast.bbmodel
-            luanti/skit/cast.lua
+            luanti/skit/*.lua
+            film/skins/*.png
+            film/subs.ass
           retention-days: 30
 
-  # the film: real engine, real world, real capture, then grade + subtitles
+  # the film: our own rasteriser, every frame drawn here, then cut and scored
   shoot:
-    name: shoot the film
+    name: draw the film
     needs: checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
 
-      - name: Install engine + display + recorder + subtitle font
+      - name: numpy + ffmpeg + the subtitle font
         run: |
+          python3 -m pip install --quiet numpy
           sudo apt-get update -qq
-          sudo apt-get install -y -qq software-properties-common
-          # Ubuntu 24.04 ships an engine too old for VoxeLibre
-          ok=0
-          for attempt in 1 2 3; do
-            sudo add-apt-repository -y ppa:minetestdevs/stable || true
-            sudo apt-get update -qq || true
-            sudo apt-get install -y -qq minetest xvfb openbox x11-utils ffmpeg \
-              unzip curl libgl1-mesa-dri libglx-mesa0 mesa-utils \
-              fonts-dejavu-core || true
-            ENGINE="$(command -v luanti || command -v minetest || true)"
-            [ -n "$ENGINE" ] || { echo "no engine yet"; continue; }
-            VER="$("$ENGINE" --version | head -1)"
-            echo "attempt $attempt: $VER"
-            VNUM="$(echo "$VER" | grep -oE '[0-9]+\.[0-9]+' | head -1)"
-            VMAJ="${VNUM%%.*}"; VMIN="${VNUM##*.}"
-            if [ "${VMAJ:-0}" -gt 5 ] || { [ "${VMAJ:-0}" -eq 5 ] && [ "${VMIN:-0}" -ge 10 ]; }; then ok=1; break; fi
-            sudo apt-get purge -y minetest minetest-server luanti 2>/dev/null || true
-            sleep 5
-          done
-          [ "$ok" = "1" ] || { echo "::error::engine older than 5.10 — refusing to run"; exit 1; }
-          echo "--- subtitle font:"; fc-list | grep -ci dejavu || true
+          sudo apt-get install -y -qq ffmpeg
+          echo "ffmpeg: $(ffmpeg -version | head -1)"
+          echo "cpus: $(nproc)"
 
-      - name: Shoot
-        run: bash luanti/run_skit.sh
-
-      - name: Engine log tail
-        if: always()
-        run: tail -40 out/luanti/minetest.log out/luanti/stdout.log 2>/dev/null || true
+      - name: Draw, cut and score the film
+        run: bash film/shoot.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -120,6 +106,4 @@ jobs:
           name: film
           path: |
             out/film/**
-            out/luanti/take_raw.mp4
-            out/luanti/*.log
           retention-days: 30

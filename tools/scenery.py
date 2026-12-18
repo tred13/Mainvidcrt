@@ -42,7 +42,7 @@ def nodes():
         if x % 2:
             out.append(("rail", x, 0, -9))
     # a couple of bushes and a flower bed, kept away from the action
-    for cx, cz in ((-9, -3), (-10, 2), (7, -4), (8, 4), (-11, 8), (9, 8)):
+    for cx, cz in ((-13, -6), (-13, 3), (12, -7), (12, 6), (-12, 10), (11, 11)):
         for dx in (0, 1):
             for dz in (0, 1):
                 out.append(("bush", cx + dx, 0, cz + dz))

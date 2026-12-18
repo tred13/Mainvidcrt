@@ -76,38 +76,31 @@ CAM_MIN_Y = 0.45
 # t0, t1, subjects, style, azimuth (deg), elevation (deg), pad, rest-pose parts
 #   style: wide / med / close / insert / high
 SHOTS = [
-    # 1. night, the post, and one sheep who is not on duty
-    (0.00, 4.20, ["bo", "wooly"], "wide", 200, 10, 1.30, None),
-    (4.20, 6.40, ["bo"], "close", 190, 6, 1.00, None),
-    # 2. something is coming out of the dark
-    (6.40, 9.60, ["wick"], "med", 340, 8, 1.06, None),
-    (9.60, 12.20, ["bo", "wick"], "med", 20, 14, 1.06, None),
-    # 3. the bale
-    (12.20, 15.20, ["bo", "bale"], "wide", 250, 9, 1.18, None),
-    (15.20, 18.60, ["bale"], "med", 190, 7, 1.05, None),
-    (18.60, 21.20, ["bo"], "close", 200, 5, 1.00, None),
-    # 4. the plank
-    (21.20, 24.60, ["bo", "plank"], "med", 200, 10, 1.04, None),
-    (24.60, 27.60, ["bo"], "med", 10, 6, 1.02, None),
-    # 5. the chicken, going round him
-    (27.60, 30.20, ["pip"], "insert", 15, 8, 1.02, None),
-    (30.20, 33.20, ["bo", "pip"], "med", 200, 8, 1.10, None),
-    # 6. the wolf is already in the hay
-    (33.20, 36.60, ["wick"], "med", 300, 8, 1.06, None),
-    (36.60, 38.40, ["wick", "bo"], "wide", 205, 20, 1.10, None),
-    (38.40, 45.00, ["bo"], "close", 190, 5, 1.00, None),
-    (45.00, 47.00, ["wick"], "close", 340, 7, 1.00, None),
-    # 7. the sheep joins in
-    (47.00, 49.20, ["wooly"], "med", 30, 8, 1.06, None),
-    (49.20, 51.00, ["wooly", "wick"], "wide", 200, 12, 1.20, None),
-    # 8. he gives in
-    (51.00, 53.60, ["bo"], "med", 180, 6, 1.02, None),
-    # 9. the relief
-    (53.60, 56.40, ["nan"], "med", 10, 8, 1.10, None),
-    (56.40, 61.60, ["nan", "bo"], "wide", 190, 14, 1.12, None),
-    (61.60, 68.40, ["bo", "nan"], "close", 200, 8, 1.02, None),
-    # 10. the whole night shift
-    (68.40, 77.00, ["bo", "nan", "wick", "wooly"], "wide", 200, 34, 1.30, None),
+    # azimuths are RELATIVE to the subject's own facing: ("F", 25) is a
+    # three-quarter from the front, ("B", 0) is over the shoulder.  This is why
+    # the last film kept showing the backs of heads.
+    (0.00, 4.20, ["bo", "wooly"], "wide", ("F", 38), 10, 1.30, None),
+    (4.20, 6.40, ["bo"], "close", ("F", 20), 6, 1.00, None),
+    (6.40, 9.60, ["wick"], "med", ("F", 32), 8, 1.06, None),
+    (9.60, 12.20, ["bo", "wick"], "med", ("F", 34), 14, 1.06, None),
+    (12.20, 15.20, ["bo", "bale"], "wide", ("F", -48), 9, 1.18, None),
+    (15.20, 18.60, ["bale"], "med", ("F", -26), 7, 1.05, None),
+    (18.60, 21.20, ["bo"], "close", ("F", 18), 5, 1.00, None),
+    (21.20, 24.60, ["bo"], "med", ("F", -34), 10, 1.04, None),
+    (24.60, 27.60, ["bo"], "med", ("F", 15), 6, 1.02, None),
+    (27.60, 30.20, ["pip"], "insert", ("F", 26), 8, 1.02, None),
+    (30.20, 33.20, ["bo", "pip"], "med", ("F", 30), 8, 1.10, None),
+    (33.20, 36.60, ["wick"], "med", ("F", 30), 8, 1.06, None),
+    (36.60, 38.40, ["wick"], "med", ("F", 52), 12, 1.10, None),
+    (38.40, 45.00, ["bo"], "close", ("F", 16), 5, 1.00, None),
+    (45.00, 47.00, ["wick"], "close", ("F", 34), 7, 1.00, None),
+    (47.00, 49.20, ["wooly"], "med", ("F", 28), 8, 1.06, None),
+    (49.20, 51.00, ["wooly", "wick"], "wide", ("F", 40), 12, 1.20, None),
+    (51.00, 53.60, ["bo"], "med", ("F", 22), 6, 1.02, None),
+    (53.60, 56.40, ["nan"], "med", ("F", 30), 8, 1.10, None),
+    (56.40, 61.60, ["nan", "bo"], "wide", ("F", 36), 14, 1.12, None),
+    (61.60, 68.40, ["bo", "nan"], "close", ("F", 24), 8, 1.02, None),
+    (68.40, 77.00, ["bo", "nan"], "wide", ("F", 34), 16, 1.30, None),
 ]
 
 
@@ -282,26 +275,114 @@ def path_clear(sp, targets, scene):
     return None
 
 
-def choose_az(w, scene, subs, az, el, pad, f0, f1):
-    """keep the requested angle; step round the subject only if the set is in
-    the way (never more than 60 degrees, so the geometry of the shot holds)"""
-    for off in (0, -12, 12, -24, 24, -36, 36, -48, 48):
-        good = 0
-        tried = 0
-        step = max(1, int(0.15 * w.hz))
-        for i in range(f0, f1 + 1, step):
-            yaw = w.frames[subs[0]][i][3] if subs else 0.0
-            box = union([w.box(s_, i, None) for s_ in subs])
-            if box is None:
-                good += 1
-                continue
-            tried += 1
-            pos, target, d, r = solve(box, az_of(az, yaw) + off, el, pad)
-            if path_clear(pos, [target], scene) is None:
-                good += 1
-        if tried == 0 or good == tried:
+MAX_DIST = 13.0                 # a lens never leaves the field to fit the frame
+STYLE_K = {"insert": 0.90, "close": 1.15, "med": 1.60, "wide": 2.40}
+
+
+def pose_for(box, az, el, style, pull=1.0):
+    """A lens at a stated distance for a stated size of subject: a close-up is
+    close because the style says so, not because a solver happened to stop
+    there.  Distance is measured from the subject's own half-height, so a wolf
+    and a person fill the same frame when the shot asks for the same style."""
+    mn, mx = box
+    c = ((mn[0] + mx[0]) / 2.0, (mn[1] + mx[1]) / 2.0, (mn[2] + mx[2]) / 2.0)
+    hh = max(0.25, (mx[1] - mn[1]) / 2.0)
+    hw = max(0.25, max(mx[0] - mn[0], mx[2] - mn[2]) / 2.0)
+    d = STYLE_K.get(style, 1.95) * pull * max(hh / math.tan(HALF_V), hw / math.tan(HALF_H))
+    a, e = math.radians(az), math.radians(el)
+    dv = (math.cos(e) * math.cos(a), math.sin(e), math.cos(e) * math.sin(a))
+    pos = (c[0] + dv[0] * d, max(CAM_MIN_Y, c[1] + dv[1] * d), c[2] + dv[2] * d)
+    return pos, c, d
+
+
+def shot_camera(w, subs, style, az, el, f0, f1, only, azoff=0.0):
+    """The camera for one shot: bolted to one spot, panning between the two
+    ends of the action.  No per-frame solving, so nothing can pulse; the pan is
+    the only movement and it is a straight interpolation.
+
+    Returns (pos, c0, c1): the lens, and where it looks on the first and the
+    last frame of the shot."""
+    b0 = union([w.box(s_, f0, only) for s_ in subs]) if subs else None
+    b1 = union([w.box(s_, f1, only) for s_ in subs]) if subs else None
+    if b0 is None and b1 is None:
+        return (0.0, 2.0, -6.0), (0.0, 1.0, 0.0), (0.0, 1.0, 0.0)
+    b0 = b0 or b1
+    b1 = b1 or b0
+
+    def mid(bx):
+        return ((bx[0][0] + bx[1][0]) / 2.0, (bx[0][1] + bx[1][1]) / 2.0,
+                (bx[0][2] + bx[1][2]) / 2.0)
+
+    c0, c1 = mid(b0), mid(b1)
+    # a portrait frame is narrow: size the lens by what actually has to fit,
+    # both the height and the width of what is in front of it
+    hh = max(0.4, max(b0[1][1] - b0[0][1], b1[1][1] - b1[0][1]) / 2.0)
+    hw = max(0.4, max(b0[1][0] - b0[0][0], b0[1][2] - b0[0][2],
+                     b1[1][0] - b1[0][0], b1[1][2] - b1[0][2]) / 2.0)
+    fit = max(hh / math.tan(HALF_V), hw / math.tan(HALF_H))
+    yaw = w.frames[subs[0]][(f0 + f1) // 2][3] if subs else 0.0
+    a_ = math.radians(az_of(az, yaw) + azoff)
+    e_ = math.radians(el)
+    dv = (math.cos(e_) * math.cos(a_), math.sin(e_), math.cos(e_) * math.sin(a_))
+    for pull in (1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.4, 3.0, 3.6, 4.4):
+        d = min(MAX_DIST, STYLE_K.get(style, 1.95) * pull * fit)
+        ctr = ((c0[0] + c1[0]) / 2.0, (c0[1] + c1[1]) / 2.0, (c0[2] + c1[2]) / 2.0)
+        pos = (ctr[0] + dv[0] * d, max(CAM_MIN_Y, ctr[1] + dv[1] * d), ctr[2] + dv[2] * d)
+        worst = 0.0
+        span = max(1, f1 - f0)
+        for i in range(f0, f1 + 1):
+            k = (i - f0) / float(span)
+            tgt = (c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k,
+                   c0[2] + (c1[2] - c0[2]) * k)
+            for s_ in subs:
+                bb = w.box(s_, i, only)
+                if bb is not None:
+                    worst = max(worst, check(pos, tgt, bb))
+        if worst <= 1.0 - MARGIN:
+            return pos, c0, c1
+    return pos, c0, c1
+
+
+def scene_gap(pos, scene):
+    """how far the lens stands from the nearest block of the set"""
+    best = 99.0
+    for mn, mx, kind in scene:
+        d = 0.0
+        for k in range(3):
+            if pos[k] < mn[k]:
+                d += (mn[k] - pos[k]) ** 2
+            elif pos[k] > mx[k]:
+                d += (pos[k] - mx[k]) ** 2
+        best = min(best, math.sqrt(d))
+    return best
+
+
+def choose_az(w, scene, subs, style, az, el, f0, f1, only):
+    """Pick the lens that actually sees the shot.
+
+    The wanted angle first.  If the set would stand between the lens and the
+    subject - or the lens would end up sitting in the hay - step round the
+    subject a little.  Never more than 60 degrees off, so the geometry of the
+    shot still holds."""
+    best = None
+    for off in (0, -12, 12, -24, 24, -36, 36, -48, 48, -60, 60):
+        pos, c0, c1 = shot_camera(w, subs, style, az, el, f0, f1, only, off)
+        gap = scene_gap(pos, scene)
+        seen = True
+        for s_ in subs:
+            for i in range(f0, f1 + 1, max(1, (f1 - f0) // 6)):
+                bb = w.box(s_, i, only)
+                k = (i - f0) / float(max(1, f1 - f0))
+                tgt = (c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k,
+                       c0[2] + (c1[2] - c0[2]) * k)
+                if bb is not None and path_clear(pos, [tgt], scene) is not None:
+                    seen = False
+        if seen and gap >= 4.5:
             return off
-    return 0
+        score = (1 if seen else 0, gap)
+        if best is None or score > best[0]:
+            best = (score, off)
+    return best[1] if best else 0
 
 
 ALLOW = {("bale", "bo"): (14.90, 16.60), ("bo", "plank"): (22.10, 25.30)}
@@ -369,10 +450,15 @@ def main():
     for si, (t0, t1, subs, style, az, el, pad, only) in enumerate(SHOTS):
         # a cut owns the frame it lands on: the previous shot ends one short
         f0, f1 = int(t0 * w.hz), min(w.n - 1, int(t1 * w.hz) - 1)
-        azoff = choose_az(w, scene, subs, az, el, pad, f0, f1)
+        azoff = choose_az(w, scene, subs, style, az, el, f0, f1, only)
         if azoff:
             print("[camera] shot %d: camera swung %+d deg to keep the set out of the way"
                   % (si + 1, azoff))
+        # ONE pose for the whole shot: a tripod does not breathe
+        yaw_mid = w.frames[subs[0]][(f0 + f1) // 2][3] if subs else 0.0
+        azz = az_of(az, yaw_mid) + azoff
+        pose_pos, c0, c1 = shot_camera(w, subs, style, az, el, f0, f1, only, azoff)
+        pose_target = c0
         prev = None                       # a cut never inherits the old camera
         worst_in = 0.0
         worst_out = 0.0
@@ -391,12 +477,14 @@ def main():
                 if prev:
                     cam_frames.append(prev + (1 if i == f0 else 0,))
                 continue
-            pos, target, d, r = solve(box, azz, el, pad)
-            if prev and math.dist(pos, prev[0:3]) < 100:
-                k = 1.0 - math.exp(-14.0 / w.hz)
-                sp = [prev[k2] + (pos[k2] - prev[k2]) * k for k2 in range(3)]
-            else:
-                sp = list(pos)
+            # the pan: one straight line from where the shot opens to where it closes
+            kk = (i - f0) / float(max(1, f1 - f0))
+            target = (c0[0] + (c1[0] - c0[0]) * kk,
+                      c0[1] + (c1[1] - c0[1]) * kk,
+                      c0[2] + (c1[2] - c0[2]) * kk)
+            pos = pose_pos
+            d = math.dist(pos, target)
+            sp = list(pos)
             # a passing actor must never swallow the lens: step back along the
             # line of sight until the camera is in clear air
             for _ in range(8):
@@ -414,10 +502,17 @@ def main():
                     print("       camera stepped out of %s at t=%.2f" % (bad, i / w.hz))
                     dstep += 1
             sp[1] = max(CAM_MIN_Y, sp[1])
-            # never clip the subject: if smoothing pushed it out, snap back
-            if check(sp, target, box) > 1.0 - MARGIN:
+            # framing is measured on each body itself, never on the box that
+            # merely contains them: a union has corners no body owns
+            def framing(p_):
+                worst = 0.0
+                for b_ in boxes:
+                    if b_ is not None:
+                        worst = max(worst, check(p_, target, b_))
+                return worst
+            if framing(sp) > 1.0 - MARGIN:
                 sp = list(pos)
-            inside = check(sp, target, box)
+            inside = framing(sp)
             worst_in = max(worst_in, inside)
             dsum += d
             hsum += worst_sh

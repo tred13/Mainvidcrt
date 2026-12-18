@@ -132,29 +132,21 @@ WICK = dict(scale=1.0, joints={
 # The vanilla player rig, exactly: head 8x8x8, body 8x12x4, arms and legs
 # 4x12x4, 32 px from boot sole to the top of the head = 2 blocks.
 def human(tunic, tunic_d, hair, cap, face):
+    """the vanilla player rig, and nothing but the vanilla player rig:
+    head 8x8x8, body 8x12x4, two arms 4x12x4, two legs 4x12x4, 32 px tall.
+    Hats, hair, beards and belts are painted INTO the skin - a block game has
+    no seam there, so neither do we."""
     return dict(scale=1.0, joints={
         "body": (0, 12, 0), "head": (0, 24, 0),
-        "arm_l": (-6, 22, 0), "arm_r": (6, 22, 0),
+        "arm_l": (-6, 23, 0), "arm_r": (6, 23, 0),
         "leg_l": (-2, 12, 0), "leg_r": (2, 12, 0),
     }, boxes=[
         bx("torso", "body", tunic, (-4, 12, -2), (4, 24, 2)),
-        bx("chest", "body", tunic_d, (-3.2, 19, -2.2), (3.2, 23, -1.2)),
-        bx("belt", "body", "leather", (-4.3, 13.4, -2.3), (4.3, 15.4, 2.3)),
-        bx("buckle", "body", "iron_light", (-1.2, 13.6, -2.6), (1.2, 15.2, -2.2)),
-        bx("hips", "body", "trouser", (-4, 10.4, -2), (4, 13.4, 2)),
-        bx("neck", "head", "skin_dk", (-1.6, 23.2, -1.6), (1.6, 24.6, 1.6)),
         bx("head", "head", "skin", (-4, 24, -4), (4, 32, 4), face),
-        bx("hair_back", "head", hair, (-4.2, 25, -4.4), (4.2, 31, -2.8)),
-        bx("cap", "head", cap, (-4.4, 30.8, -4.4), (4.4, 33.2, 4.4)),
-        bx("brim", "head", "cap_dk", (-4.6, 30.2, -6.4), (4.6, 31.2, -4.2)),
-        bx("arm_la", "arm_l", tunic, (-8, 12, -2), (-4, 22.6, 2)),
-        bx("hand_l", "arm_l", "skin", (-8.2, 9.6, -2.2), (-3.8, 12.4, 2.2)),
-        bx("arm_ra", "arm_r", tunic, (4, 12, -2), (8, 22.6, 2)),
-        bx("hand_r", "arm_r", "skin", (3.8, 9.6, -2.2), (8.2, 12.4, 2.2)),
-        bx("leg_ll", "leg_l", "trouser", (-4, 2.6, -2), (0, 12, 2)),
-        bx("boot_l", "leg_l", "boot", (-4.2, 0, -2.2), (0.2, 3, 2.2)),
-        bx("leg_rr", "leg_r", "trouser", (0, 2.6, -2), (4, 12, 2)),
-        bx("boot_r", "leg_r", "boot", (-0.2, 0, -2.2), (4.2, 3, 2.2)),
+        bx("arm_la", "arm_l", tunic, (-8, 11, -2), (-4, 23, 2)),
+        bx("arm_ra", "arm_r", tunic, (4, 11, -2), (8, 23, 2)),
+        bx("leg_ll", "leg_l", "trouser", (-4, 0, -2), (0, 12, 2)),
+        bx("leg_rr", "leg_r", "trouser", (0, 0, -2), (4, 12, 2)),
     ])
 
 
