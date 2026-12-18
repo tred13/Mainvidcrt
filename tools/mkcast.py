@@ -36,38 +36,33 @@ import zlib
 
 # ------------------------------------------------------------------  palette
 MATS = {
-    # humans
-    "skin":        (222, 178, 140),
-    "skin_dark":   (188, 142, 108),
-    "hair":        (150, 104, 52),
-    "hair_dark":   (108, 72, 38),
-    "white_hair":  (232, 232, 236),
-    "tunic":       (86, 124, 74),
-    "linen":       (226, 220, 200),
-    "leather":     (132, 92, 56),
-    "trousers":    (78, 64, 52),
-    "robe":        (66, 92, 78),
-    "robe_dark":   (46, 66, 56),
-    "wood":        (110, 80, 50),
-    "gold":        (224, 178, 58),
-    "lantern":     (238, 196, 96),
-    # the hen
+    "fur":         (128, 116, 104),
+    "fur_dark":    (86, 78, 72),
+    "fur_light":   (168, 156, 142),
+    "wolf_eye":    (222, 196, 90),
+    "nose":        (38, 34, 36),
+    "tooth":       (238, 234, 220),
+    "wool":        (238, 236, 228),
+    "wool_dark":   (208, 204, 192),
+    "sheep_skin":  (216, 196, 180),
+    "sheep_eye":   (36, 34, 40),
+    "hoof":        (60, 56, 52),
     "plumage":     (240, 234, 216),
     "plumage_up":  (252, 248, 238),
     "plumage_dn":  (214, 198, 168),
     "comb":        (198, 44, 44),
     "beak":        (232, 178, 58),
     "leg_yellow":  (214, 150, 46),
-    # the dragon
-    "scale":       (150, 44, 40),
-    "scale_dark":  (104, 30, 30),
-    "belly":       (206, 150, 64),
-    "horn":        (44, 40, 48),
-    "membrane":    (172, 70, 54),
-    "tooth":       (236, 232, 214),
-    "eye_gold":    (246, 196, 66),
+    "iron":        (92, 96, 104),
+    "iron_dark":   (58, 62, 70),
+    "iron_light":  (140, 146, 156),
+    "hay":         (196, 164, 78),
+    "hay_dark":    (150, 122, 52),
+    "rope":        (176, 150, 104),
+    "wood":        (110, 80, 50),
+    "dirt":        (110, 84, 58),
 }
-FACES = {"face_mira", "face_rowan", "face_hen", "face_dragon"}
+FACES = {"face_wick", "face_wooly", "face_pip"}
 CELL = 16
 
 
@@ -75,65 +70,72 @@ def bx(name, joint, mat, a, b, face=None):
     return (name, joint, mat, tuple(a), tuple(b), face)
 
 
-# -------------------------------------------------------------------  MIRA
-MIRA = dict(scale=1.0, joints={
-    "body": (0, 12, 0), "head": (0, 24, 0),
-    "arm_l": (-4, 23, 0), "arm_r": (4, 23, 0),
-    "leg_l": (-2, 12, 0), "leg_r": (2, 12, 0),
+# ---------------------------------------------------------------  WICK, wolf
+WICK = dict(scale=1.0, joints={
+    "body": (0, 16, 0), "neck": (0, 19, -9), "head": (0, 21, -16),
+    "jaw": (0, 18, -28), "tail": (0, 19, 9),
+    "fleg_l": (-2, 12, -7), "fleg_r": (2, 12, -7),
+    "leg_l": (-2, 12, 6), "leg_r": (2, 12, 6),
 }, boxes=[
-    bx("head", "head", "skin", (-4, 24, -4), (4, 32, 4), "face_mira"),
-    bx("hair_top", "head", "hair", (-4.3, 31.4, -4.3), (4.3, 32.6, 4.3)),
-    bx("hair_back", "head", "hair", (-4.2, 24.2, 2.5), (4.2, 32.4, 4.3)),
-    bx("hair_l", "head", "hair", (-4.3, 25.4, -4.3), (-3.5, 32.4, 4.2)),
-    bx("hair_r", "head", "hair", (3.5, 25.4, -4.3), (4.3, 32.4, 4.2)),
-    bx("plait", "head", "hair_dark", (-1.2, 25.0, 4.2), (1.2, 30.6, 6.6)),
-    bx("plait_tip", "head", "hair", (-1.5, 23.4, 4.4), (1.5, 25.2, 6.9)),
-    bx("neck", "head", "skin_dark", (-1.6, 23.0, -1.8), (1.6, 24.6, 1.8)),
-    bx("tunic", "body", "tunic", (-4, 12.4, -2.6), (4, 24, 2.3)),
-    bx("collar", "body", "linen", (-4.1, 22.6, -2.7), (4.1, 24.1, 2.4)),
-    bx("apron", "body", "linen", (-3, 10.4, -3.0), (3, 18.6, -2.4)),
-    bx("belt", "body", "leather", (-4.2, 12.4, -2.8), (4.2, 13.6, 2.5)),
-    bx("pouch", "body", "leather", (-4.4, 9.8, -1.6), (-2.9, 12.6, 1.2)),
-    bx("arm_l", "arm_l", "tunic", (-8, 11.6, -2), (-4, 23, 2)),
-    bx("hand_l", "arm_l", "skin", (-8.3, 10.2, -2.3), (-3.9, 11.8, 2.3)),
-    bx("arm_r", "arm_r", "tunic", (4, 11.6, -2), (8, 23, 2)),
-    bx("hand_r", "arm_r", "skin", (3.9, 10.2, -2.3), (8.3, 11.8, 2.3)),
-    bx("leg_l", "leg_l", "trousers", (-4, 0.6, -2), (0, 12.6, 2)),
-    bx("boot_l", "leg_l", "leather", (-4.2, -0.2, -2.4), (0.2, 3.8, 2.4)),
-    bx("leg_r", "leg_r", "trousers", (0, 0.6, -2), (4, 12.6, 2)),
-    bx("boot_r", "leg_r", "leather", (-0.2, -0.2, -2.4), (4.2, 3.8, 2.4)),
+    bx("torso", "body", "fur", (-3.6, 12, -9), (3.6, 21, 9)),
+    bx("belly", "body", "fur_light", (-3.0, 11, -8), (3.0, 15, 9)),
+    bx("haunch", "body", "fur_dark", (-4.0, 12, 4), (4.0, 19, 9)),
+    bx("ruff", "body", "fur_light", (-3.8, 17, -10), (3.8, 22, -5)),
+    bx("neck", "neck", "fur", (-3.2, 17, -18), (3.2, 24, -8)),
+    bx("head", "head", "fur", (-3.6, 18, -26), (3.6, 25, -15), "face_wick"),
+    bx("muzzle", "head", "fur_light", (-2.2, 17.6, -31), (2.2, 22, -25)),
+    bx("nose", "head", "nose", (-1.2, 20, -32), (1.2, 21.6, -30.4)),
+    bx("ear_l", "head", "fur_dark", (-3.4, 24.4, -21), (-1.6, 29, -18.6)),
+    bx("ear_r", "head", "fur_dark", (1.6, 24.4, -21), (3.4, 29, -18.6)),
+    bx("ear_in_l", "head", "fur_light", (-3.0, 25, -21.6), (-2.0, 28, -20)),
+    bx("ear_in_r", "head", "fur_light", (2.0, 25, -21.6), (3.0, 28, -20)),
+    bx("brow_l", "head", "fur_dark", (-3.4, 23.2, -26.4), (-1.2, 24.4, -24)),
+    bx("brow_r", "head", "fur_dark", (1.2, 23.2, -26.4), (3.4, 24.4, -24)),
+    bx("jaw", "jaw", "fur_light", (-1.9, 15.8, -30.4), (1.9, 17.8, -25)),
+    bx("fang_l", "head", "tooth", (-1.5, 16.4, -29.4), (-0.9, 18.4, -28.2)),
+    bx("fang_r", "head", "tooth", (0.9, 16.4, -29.4), (1.5, 18.4, -28.2)),
+    bx("tail", "tail", "fur", (-1.6, 14, 9), (1.6, 21, 19)),
+    bx("tail_tip", "tail", "fur_light", (-1.3, 17, 19), (1.3, 23, 21)),
+    bx("fleg_l", "fleg_l", "fur", (-3.4, 4, -9), (-0.8, 13, -5)),
+    bx("fpaw_l", "fleg_l", "fur_dark", (-3.6, 0, -10.6), (-0.6, 4.4, -4.4)),
+    bx("fleg_r", "fleg_r", "fur", (0.8, 4, -9), (3.4, 13, -5)),
+    bx("fpaw_r", "fleg_r", "fur_dark", (0.6, 0, -10.6), (3.6, 4.4, -4.4)),
+    bx("leg_l", "leg_l", "fur", (-3.4, 3, 4), (-0.8, 13, 9)),
+    bx("paw_l", "leg_l", "fur_dark", (-3.6, 0, 3), (-0.6, 3.8, 9.6)),
+    bx("leg_r", "leg_r", "fur", (0.8, 3, 4), (3.4, 13, 9)),
+    bx("paw_r", "leg_r", "fur_dark", (0.6, 0, 3), (3.6, 3.8, 9.6)),
 ])
 
-# ------------------------------------------------------------------  ROWAN
-ROWAN = dict(scale=1.0, joints={
-    "body": (0, 12, 0), "head": (0, 24, 0),
-    "arm_l": (-4, 23, 0), "arm_r": (4, 23, 0),
+# --------------------------------------------------------------  WOOLY, sheep
+WOOLY = dict(scale=1.0, joints={
+    "body": (0, 16, 0), "head": (0, 18, -10), "jaw": (0, 15, -16),
+    "tail": (0, 17, 10),
+    "fleg_l": (-2, 12, -6), "fleg_r": (2, 12, -6),
+    "leg_l": (-2, 12, 5), "leg_r": (2, 12, 5),
 }, boxes=[
-    bx("head", "head", "skin", (-4, 24, -4), (4, 32, 4), "face_rowan"),
-    bx("beard", "head", "white_hair", (-3.7, 23.2, -4.7), (3.7, 28.2, -3.5)),
-    bx("brow", "head", "white_hair", (-3.6, 29.6, -4.4), (3.6, 30.4, -3.7)),
-    bx("hood_top", "head", "robe_dark", (-4.4, 31.6, -4.5), (4.4, 32.9, 4.5)),
-    bx("hood_back", "head", "robe_dark", (-4.4, 24.4, 3.4), (4.4, 32.6, 4.6)),
-    bx("hood_l", "head", "robe_dark", (-4.4, 25.2, -4.4), (-3.6, 32.6, 4.4)),
-    bx("hood_r", "head", "robe_dark", (3.6, 25.2, -4.4), (4.4, 32.6, 4.4)),
-    bx("robe", "body", "robe", (-4.6, 3.0, -3.2), (4.6, 24, 3.2)),
-    bx("robe_low", "body", "robe_dark", (-5.4, 0.0, -3.8), (5.4, 3.4, 3.8)),
-    bx("sash", "body", "leather", (-4.7, 14.4, -3.3), (4.7, 16.2, 3.3)),
-    bx("band", "body", "gold", (-4.7, 15.9, -3.35), (4.7, 16.5, 3.35)),
-    bx("sleeve_l", "arm_l", "robe", (-8.2, 11.4, -2.2), (-4, 23, 2.2)),
-    bx("hand_l", "arm_l", "skin_dark", (-8.4, 10.0, -2.4), (-4, 11.6, 2.4)),
-    bx("hook", "arm_l", "wood", (-7.2, 9.4, -0.6), (-5.2, 10.2, 0.6)),
-    bx("lantern", "arm_l", "lantern", (-7.9, 4.6, -1.5), (-4.7, 9.0, 1.5)),
-    bx("lantern_cap", "arm_l", "horn", (-8.1, 8.8, -1.7), (-4.5, 9.6, 1.7)),
-    bx("sleeve_r", "arm_r", "robe", (4, 11.4, -2.2), (8.2, 23, 2.2)),
-    bx("hand_r", "arm_r", "skin_dark", (4, 10.0, -2.4), (8.4, 11.6, 2.4)),
-    bx("staff", "arm_r", "wood", (5.8, -0.4, -0.8), (7.2, 38.4, 0.8)),
-    bx("staff_top", "arm_r", "eye_gold", (5.5, 38.2, -1.1), (7.5, 40.6, 1.1)),
-    bx("staff_ring", "arm_r", "gold", (5.5, 36.6, -1.0), (7.5, 38.2, 1.0)),
+    bx("fleece", "body", "wool", (-5.2, 10, -10), (5.2, 22, 10)),
+    bx("fleece_top", "body", "wool_dark", (-4.4, 21.6, -9), (4.4, 24, 9)),
+    bx("fleece_bottom", "body", "wool_dark", (-4.6, 9.4, -9), (4.6, 11.4, 9)),
+    bx("neck_wool", "body", "wool", (-4.0, 15, -12), (4.0, 22, -9)),
+    bx("head", "head", "sheep_skin", (-2.8, 13, -18), (2.8, 20, -11), "face_wooly"),
+    bx("skull", "head", "wool", (-3.0, 19, -17), (3.0, 21.6, -11.4)),
+    bx("muzzle", "head", "sheep_skin", (-1.8, 13.6, -20.4), (1.8, 16.6, -17.8)),
+    bx("ear_l", "head", "sheep_skin", (-4.2, 17.4, -14), (-2.6, 19, -12.4)),
+    bx("ear_r", "head", "sheep_skin", (2.6, 17.4, -14), (4.2, 19, -12.4)),
+    bx("jaw", "jaw", "sheep_skin", (-1.7, 12.2, -19.8), (1.7, 13.8, -17.6)),
+    bx("tail", "tail", "wool", (-1.4, 15, 10), (1.4, 18.4, 12.6)),
+    bx("fleg_l", "fleg_l", "sheep_skin", (-3.2, 0, -8), (-1.4, 11, -4.4)),
+    bx("fhoof_l", "fleg_l", "hoof", (-3.4, 0, -8.4), (-1.2, 1.6, -4)),
+    bx("fleg_r", "fleg_r", "sheep_skin", (1.4, 0, -8), (3.2, 11, -4.4)),
+    bx("fhoof_r", "fleg_r", "hoof", (1.2, 0, -8.4), (3.4, 1.6, -4)),
+    bx("leg_l", "leg_l", "sheep_skin", (-3.2, 0, 3), (-1.4, 11, 6.6)),
+    bx("hoof_l", "leg_l", "hoof", (-3.4, 0, 2.6), (-1.2, 1.6, 7)),
+    bx("leg_r", "leg_r", "sheep_skin", (1.4, 0, 3), (3.2, 11, 6.6)),
+    bx("hoof_r", "leg_r", "hoof", (1.2, 0, 2.6), (3.4, 1.6, 7)),
 ])
 
-# ------------------------------------------------------------------  HEN
-HEN = dict(scale=1.0, joints={
+# -------------------------------------------------------------  PIP, chicken
+PIP = dict(scale=1.0, joints={
     "body": (0, 7.4, 0), "head": (0, 11.0, 0),
     "wing_l": (-3.0, 9.4, 0), "wing_r": (3.0, 9.4, 0),
     "tail": (0, 9.4, 4.0), "leg_l": (-1.2, 4.6, 0), "leg_r": (1.2, 4.6, 0),
@@ -141,7 +143,7 @@ HEN = dict(scale=1.0, joints={
     bx("body", "body", "plumage", (-3.0, 4.6, -4.0), (3.0, 10.6, 4.0)),
     bx("breast", "body", "plumage_up", (-2.6, 5.0, -5.4), (2.6, 10.0, -3.2)),
     bx("back", "body", "plumage_dn", (-2.4, 9.6, 2.6), (2.4, 11.6, 5.0)),
-    bx("head", "head", "plumage", (-1.9, 11.0, -3.6), (1.9, 14.6, 0.8), "face_hen"),
+    bx("head", "head", "plumage", (-1.9, 11.0, -3.6), (1.9, 14.6, 0.8), "face_pip"),
     bx("beak", "head", "beak", (-1.0, 11.9, -5.0), (1.0, 12.9, -3.6)),
     bx("comb_a", "head", "comb", (-0.9, 14.6, -2.8), (0.9, 16.2, -1.0)),
     bx("comb_b", "head", "comb", (-0.7, 14.4, -0.9), (0.7, 15.6, 0.2)),
@@ -152,79 +154,48 @@ HEN = dict(scale=1.0, joints={
     bx("wingtip_r", "wing_r", "plumage", (3.2, 5.4, -1.4), (4.7, 7.2, 2.2)),
     bx("tail_a", "tail", "plumage_dn", (-1.7, 9.8, 4.0), (1.7, 12.0, 7.6)),
     bx("tail_b", "tail", "plumage", (-0.8, 12.0, 4.4), (0.8, 14.4, 7.0)),
-    bx("tail_c", "tail", "plumage_dn", (-1.2, 8.0, 4.6), (1.2, 10.0, 6.8)),
     bx("leg_l", "leg_l", "leg_yellow", (-1.9, 0.0, -0.9), (-0.6, 4.8, 0.9)),
     bx("foot_l", "leg_l", "leg_yellow", (-2.2, 0.0, -2.4), (-0.3, 0.8, 1.1)),
     bx("leg_r", "leg_r", "leg_yellow", (0.6, 0.0, -0.9), (1.9, 4.8, 0.9)),
     bx("foot_r", "leg_r", "leg_yellow", (0.3, 0.0, -2.4), (2.2, 0.8, 1.1)),
 ])
 
-# ------------------------------------------------------------------  DRAGON
-def dragon(scale):
-    return dict(scale=scale, joints={
-        "body": (0, 24, 0), "neck": (0, 34, -9), "head": (0, 34, -21),
-        "jaw": (0, 36.5, -30), "wing_l": (-6, 33, -4), "wing_r": (6, 33, -4),
-        "tail": (0, 26, 9), "tail2": (0, 25, 20),
-        "leg_l": (-5, 22, 4), "leg_r": (5, 22, 4),
-        "fleg_l": (-5, 20, -7), "fleg_r": (5, 20, -7),
-    }, boxes=[
-        bx("torso", "body", "scale", (-7, 22, -10), (7, 37, 10)),
-        bx("belly", "body", "belly", (-5.4, 19.8, -11), (5.4, 30, 9)),
-        bx("spine_a", "body", "horn", (-1.1, 36.6, -7.0), (1.1, 42.2, -5.0)),
-        bx("spine_b", "body", "horn", (-1.1, 37.0, -1.0), (1.1, 42.8, 1.0)),
-        bx("spine_c", "body", "horn", (-1.0, 36.2, 5.0), (1.0, 41.4, 7.0)),
-        bx("neck", "neck", "scale", (-4.0, 30, -21), (4.0, 42, -8)),
-        bx("neck_plate", "neck", "belly", (-2.6, 28.4, -20), (2.6, 35, -9)),
-        bx("head", "head", "scale", (-4.6, 35.6, -31.6), (4.6, 44, -20), "face_dragon"),
-        bx("snout", "head", "scale", (-3.0, 36.2, -38.4), (3.0, 41.2, -31.2)),
-        bx("snout_top", "head", "scale_dark", (-2.2, 41.0, -37.4), (2.2, 42.4, -32.6)),
-        bx("horn_l", "head", "horn", (-3.8, 43.4, -28.6), (-2.0, 48.4, -25.6)),
-        bx("horn_r", "head", "horn", (2.0, 43.4, -28.6), (3.8, 48.4, -25.6)),
-        bx("brow_l", "head", "scale_dark", (-3.4, 42.4, -31.4), (-1.2, 43.9, -28.4)),
-        bx("brow_r", "head", "scale_dark", (1.2, 42.4, -31.4), (3.4, 43.9, -28.4)),
-        bx("cheek_l", "head", "scale_dark", (-4.8, 36.4, -29.5), (-3.6, 40.4, -25.5)),
-        bx("cheek_r", "head", "scale_dark", (3.6, 36.4, -29.5), (4.8, 40.4, -25.5)),
-        bx("jaw", "jaw", "scale_dark", (-2.7, 33.8, -37.2), (2.7, 36.6, -29.6)),
-        bx("tooth_l", "jaw", "tooth", (-2.3, 36.4, -36.0), (-1.4, 37.3, -30.4)),
-        bx("tooth_r", "jaw", "tooth", (1.4, 36.4, -36.0), (2.3, 37.3, -30.4)),
-        bx("upper_tooth", "head", "tooth", (-1.6, 35.2, -35.4), (1.6, 36.4, -30.6)),
-        # wings: upper arm + membrane, folded by rotating on Z
-        bx("wingarm_l", "wing_l", "scale_dark", (-15.5, 31.6, -7.0), (-6.2, 35.4, 1.6)),
-        bx("wing_l", "wing_l", "membrane", (-26.5, 27.6, -8.6), (-15.0, 34.6, 4.6)),
-        bx("wingclaw_l", "wing_l", "horn", (-17.6, 34.0, -8.0), (-15.0, 36.2, -5.4)),
-        bx("wingarm_r", "wing_r", "scale_dark", (6.2, 31.6, -7.0), (15.5, 35.4, 1.6)),
-        bx("wing_r", "wing_r", "membrane", (15.0, 27.6, -8.6), (26.5, 34.6, 4.6)),
-        bx("wingclaw_r", "wing_r", "horn", (15.0, 34.0, -8.0), (17.6, 36.2, -5.4)),
-        # tail
-        bx("tail_a", "tail", "scale", (-4.2, 21, 9), (4.2, 31, 20)),
-        bx("tail_b", "tail2", "scale", (-2.8, 19, 20), (2.8, 27, 30)),
-        bx("tail_tip", "tail2", "scale_dark", (-1.9, 17.4, 30), (1.9, 23.4, 36.4)),
-        bx("tail_spike", "tail2", "horn", (-0.9, 23.2, 31), (0.9, 28.4, 33.4)),
-        # hind legs
-        bx("thigh_l", "leg_l", "scale_dark", (-9.6, 11, 0), (-1.6, 24, 9.4)),
-        bx("shin_l", "leg_l", "scale", (-10.4, 0, -1.4), (-2.6, 12, 9.0)),
-        bx("claw_l", "leg_l", "horn", (-11.2, 0, -5.4), (-2.0, 2.0, 0.2)),
-        bx("thigh_r", "leg_r", "scale_dark", (1.6, 11, 0), (9.6, 24, 9.4)),
-        bx("shin_r", "leg_r", "scale", (2.6, 0, -1.4), (10.4, 12, 9.0)),
-        bx("claw_r", "leg_r", "horn", (2.0, 0, -5.4), (11.2, 2.0, 0.2)),
-        # front legs
-        bx("farm_l", "fleg_l", "scale", (-8.6, 9, -12), (-2.8, 22, -4.4)),
-        bx("fpaw_l", "fleg_l", "scale_dark", (-9.4, 0, -14), (-2.2, 9.4, -4.0)),
-        bx("fclaw_l", "fleg_l", "horn", (-9.8, 0, -17.6), (-1.8, 1.8, -13.4)),
-        bx("farm_r", "fleg_r", "scale", (2.8, 9, -12), (8.6, 22, -4.4)),
-        bx("fpaw_r", "fleg_r", "scale_dark", (2.2, 0, -14), (9.4, 9.4, -4.0)),
-        bx("fclaw_r", "fleg_r", "horn", (1.8, 0, -17.6), (9.8, 1.8, -13.4)),
-    ])
+# -------------------------------------------------------------  the props
+ANVIL = dict(scale=1.0, joints={"body": (0, 3.5, 0)}, boxes=[
+    bx("base", "body", "iron_dark", (-3.4, 0, -2.4), (3.4, 1.8, 2.4)),
+    bx("waist", "body", "iron_dark", (-1.6, 1.8, -1.6), (1.6, 4.0, 1.6)),
+    bx("body", "body", "iron", (-4.0, 4.0, -2.6), (4.0, 6.6, 2.6)),
+    bx("face", "body", "iron_light", (-4.6, 6.6, -2.8), (4.6, 7.6, 2.8)),
+    bx("horn", "body", "iron", (-6.4, 4.6, -1.2), (-4.0, 6.4, 1.2)),
+])
 
+BALE = dict(scale=1.0, joints={"body": (0, 12, 0)}, boxes=[
+    bx("hay", "body", "hay", (-12, 0, -12), (12, 24, 12)),
+    bx("band_a", "body", "hay_dark", (-12.4, 5, -12.4), (12.4, 7, 12.4)),
+    bx("band_b", "body", "hay_dark", (-12.4, 16, -12.4), (12.4, 18, 12.4)),
+])
+
+NET = dict(scale=1.0, joints={"body": (0, 1, 0)}, boxes=[
+    bx("net_a", "body", "rope", (-16, 0, -16), (0, 2, 0)),
+    bx("net_b", "body", "rope", (0, 0, -16), (16, 2, 0)),
+    bx("net_c", "body", "rope", (-16, 0, 0), (0, 2, 16)),
+    bx("net_d", "body", "rope", (0, 0, 0), (16, 2, 16)),
+])
+
+PLANK = dict(scale=1.0, joints={"body": (0, 2, 0)}, boxes=[
+    bx("plank", "body", "wood", (-14, 0, -4), (14, 4, 4)),
+])
 
 CAST = {
-    "mira":      MIRA,
-    "rowan":     ROWAN,
-    "bramble":   HEN,
-    "ember":     dragon(1.50),   # adult
-    "spark":     dragon(0.38),   # the hatchling
+    "wick":  WICK,
+    "wooly": WOOLY,
+    "pip":   PIP,
+    "anvil": ANVIL,
+    "bale":  BALE,
+    "net":   NET,
+    "plank": PLANK,
 }
-ORDER = ["mira", "rowan", "bramble", "ember", "spark"]
+ORDER = ["wick", "wooly", "pip", "anvil", "bale", "net", "plank"]
 
 
 # --------------------------------------------------------------------- tiles
@@ -240,42 +211,51 @@ def build_flat(base, seed):
 
 
 def build_face(kind):
-    px = build_flat((222, 178, 140) if kind != "face_hen" else MATS["plumage"], 11)
+    base = {"face_wick": MATS["fur"], "face_wooly": MATS["sheep_skin"],
+            "face_pip": MATS["plumage"]}[kind]
+    px = build_flat(base, 11)
+
     def put(x, y, c):
         k = (y * CELL + x) * 3
         px[k], px[k + 1], px[k + 2] = c
+
     def fill(x0, y0, x1, y1, c):
         for y in range(y0, y1):
             for x in range(x0, x1):
                 put(x, y, c)
-    if kind == "face_mira":
-        fill(0, 0, 16, 3, MATS["hair"])
-        fill(2, 5, 6, 8, (250, 248, 244)); fill(10, 5, 14, 8, (250, 248, 244))
-        fill(3, 6, 5, 8, (46, 84, 92)); fill(11, 6, 13, 8, (46, 84, 92))
-        fill(3, 6, 4, 7, (18, 18, 22)); fill(11, 6, 12, 7, (18, 18, 22))
-        fill(5, 4, 11, 5, MATS["hair_dark"])
-        fill(7, 10, 9, 12, (198, 138, 120))
-        fill(5, 13, 11, 14, (176, 92, 84))
-        fill(1, 8, 2, 11, (206, 150, 122)); fill(14, 8, 15, 11, (206, 150, 122))
-    if kind == "face_rowan":
-        fill(0, 0, 16, 4, MATS["white_hair"])
-        fill(2, 6, 6, 8, (238, 236, 230)); fill(10, 6, 14, 8, (238, 236, 230))
-        fill(3, 6, 5, 8, (58, 62, 72)); fill(11, 6, 13, 8, (58, 62, 72))
-        fill(4, 4, 6, 5, MATS["white_hair"]); fill(10, 4, 12, 5, MATS["white_hair"])
-        fill(6, 10, 10, 12, (176, 118, 100))
-        fill(3, 13, 13, 15, MATS["white_hair"])
-        fill(1, 11, 2, 13, (188, 140, 110)); fill(14, 11, 15, 13, (188, 140, 110))
-    if kind == "face_hen":
+
+    if kind == "face_wick":
+        fill(0, 0, 16, 3, MATS["fur_light"])
+        fill(2, 5, 7, 9, MATS["wolf_eye"])
+        fill(9, 5, 14, 9, MATS["wolf_eye"])
+        fill(3, 6, 5, 9, MATS["nose"])
+        fill(11, 6, 13, 9, MATS["nose"])
+        fill(1, 3, 15, 5, MATS["fur_dark"])
+        fill(2, 4, 7, 5, MATS["fur_light"])
+        fill(9, 4, 14, 5, MATS["fur_light"])
+        fill(5, 11, 11, 14, MATS["nose"])
+        fill(6, 12, 10, 13, MATS["nose"])
+        fill(1, 9, 2, 12, MATS["fur_dark"])
+        fill(14, 9, 15, 12, MATS["fur_dark"])
+    if kind == "face_wooly":
+        fill(0, 0, 16, 2, MATS["wool"])
+        fill(2, 5, 6, 10, (250, 250, 248))
+        fill(10, 5, 14, 10, (250, 250, 248))
+        fill(3, 6, 6, 10, MATS["sheep_eye"])
+        fill(10, 6, 13, 10, MATS["sheep_eye"])
+        fill(4, 7, 5, 9, (250, 250, 248))
+        fill(11, 7, 12, 9, (250, 250, 248))
+        fill(6, 12, 10, 14, MATS["hoof"])
+        fill(7, 14, 9, 15, MATS["hoof"])
+        fill(0, 3, 3, 6, MATS["wool"])
+        fill(13, 3, 16, 6, MATS["wool"])
+    if kind == "face_pip":
         fill(0, 0, 16, 2, MATS["plumage_dn"])
-        fill(3, 5, 6, 8, (250, 240, 210)); fill(10, 5, 13, 8, (250, 240, 210))
-        fill(4, 6, 5, 8, (30, 28, 26)); fill(11, 6, 12, 8, (30, 28, 26))
+        fill(3, 5, 6, 8, (250, 240, 210))
+        fill(10, 5, 13, 8, (250, 240, 210))
+        fill(4, 6, 5, 8, (30, 28, 26))
+        fill(11, 6, 12, 8, (30, 28, 26))
         fill(6, 12, 10, 13, MATS["beak"])
-    if kind == "face_dragon":
-        fill(0, 0, 16, 16, MATS["scale"])
-        fill(1, 4, 7, 9, MATS["eye_gold"]); fill(9, 4, 15, 9, MATS["eye_gold"])
-        fill(2, 5, 3, 9, (28, 20, 16)); fill(13, 5, 14, 9, (28, 20, 16))
-        fill(1, 9, 7, 10, MATS["scale_dark"]); fill(9, 9, 15, 10, MATS["scale_dark"])
-        fill(6, 12, 10, 15, MATS["scale_dark"])
     return px
 
 
@@ -434,7 +414,7 @@ def main():
     for cid in ORDER:
         write_obj(os.path.join(out, "models", cid + ".obj"),
                   CAST[cid]["boxes"], CAST[cid]["scale"], cid)
-    write_bbmodel(os.path.join(out, "cast.bbmodel"), MIRA, "mira")
+    write_bbmodel(os.path.join(out, "cast.bbmodel"), WICK, "wick")
     with open(os.path.join(out, "cast.lua"), "w", encoding="utf-8") as fh:
         fh.write(lua_cast())
     print("[cast] wrote cast.lua, %d tiles, models/, cast.bbmodel"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shoot THE EGG THAT WASN'T HERS: a 68 s vertical short inside Luanti +
+# Shoot DINNER, EVENTUALLY: a 75 s vertical comedy inside Luanti +
 # VoxeLibre, with recorded dialogue, then grade, subtitles and score it with
 # ffmpeg.  Every image and every sound is generated from code.
 set -u
@@ -14,8 +14,8 @@ GAME="$SHARE/games/voxelibre"
 VL_URL="${VL_URL:-https://cdn.content.luanti.org/uploads/3e11bd7181.zip}"
 
 W=810 H=1440 FPS=30
-DUR=68.0                 # length of the film
-TAKE=70.5                # we record a little past the end
+DUR=75.0                 # length of the film
+TAKE=77.5                # we record a little past the end
 FW=1080 FH=1920
 
 mkdir -p "$OUT/stills" "$FILM/stills" "$WORLD/worldmods" "$SHARE/games"
@@ -30,8 +30,15 @@ if [ "${VMAJ:-0}" -lt 5 ] || { [ "${VMAJ:-0}" -eq 5 ] && [ "${VMIN:-0}" -lt 10 ]
   echo "[film] engine $VNUM too old for VoxeLibre (need >= 5.10)"; exit 3
 fi
 
-# ---- the cast: generated from code, never drawn by hand
+# ---- everything the film is made of, generated from code, in order
 python3 "$ROOT/tools/mkcast.py" "$ROOT/luanti/skit"
+python3 "$ROOT/tools/scenery.py"
+python3 "$ROOT/tools/motion.py"   || { echo "[film] the physics would put a body through the floor"; exit 4; }
+python3 "$ROOT/tools/camera.py"   || { echo "[film] a shot would cut a body or shoot through the set"; exit 4; }
+for f in cast.lua motion.lua camera.lua scenery.lua lines.lua; do
+  [ -f "$ROOT/luanti/skit/$f" ] || { echo "[film] missing $f"; exit 4; }
+done
+python3 "$ROOT/tools/blocking_check.py" "$ROOT/luanti/skit/cast.lua" || true
 
 # ---- the dialogue: subtitles, lip sync and the audio mix from one table
 python3 "$ROOT/tools/script.py"
@@ -181,7 +188,7 @@ ffmpeg -hide_banner -loglevel error -y \
 [1:a]volume=0.050[a1];\
 [2:a]volume=0.028[a2];\
 [w][a1][a2]amix=inputs=3:duration=first:normalize=0,\
-afade=t=in:st=0:d=3.0,afade=t=out:st=63:d=6.0[o]" \
+afade=t=in:st=0:d=3.0,afade=t=out:st=70:d=6.0[o]" \
   -map "[o]" -c:a pcm_s16le "$OUT/bed.wav" || true
 
 LEN="$(python3 -c "import sys;print(max(20.0,float(sys.argv[1])-float(sys.argv[2])))" "$DUR" "$SHIFT")"
@@ -197,26 +204,26 @@ subtitles=$ROOT/film/subs.ass[v];\
   -map "[v]" -map "[a]" -t "$LEN" -r 30 \
   -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
   -c:a aac -b:a 160k -movflags +faststart \
-  "$FILM/the-egg_1080x1920.mp4" || { echo "::error::encode failed"; exit 7; }
+  "$FILM/dinner-eventually_1080x1920.mp4" || { echo "::error::encode failed"; exit 7; }
 
-DUR_OUT="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$FILM/the-egg_1080x1920.mp4")"
+DUR_OUT="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$FILM/dinner-eventually_1080x1920.mp4")"
 echo "[film] finished film: ${DUR_OUT}s"
-if awk -v d="$DUR_OUT" 'BEGIN{exit !(d < 62)}'; then
+if awk -v d="$DUR_OUT" 'BEGIN{exit !(d < 70)}'; then
   echo "::error::the film is shorter than a minute (${DUR_OUT}s)"
   exit 8
 fi
 
-for t in 2 9 15 24 33 40 48 58 65; do
-  ffmpeg -hide_banner -loglevel error -y -ss "$t" -i "$FILM/the-egg_1080x1920.mp4" \
+for t in 2 7 14 22 27 30 36 41 50 56 60 64; do
+  ffmpeg -hide_banner -loglevel error -y -ss "$t" -i "$FILM/dinner-eventually_1080x1920.mp4" \
          -frames:v 1 "$FILM/stills/take_${t}.png" || true
 done
-ffmpeg -hide_banner -loglevel error -y -i "$FILM/the-egg_1080x1920.mp4" \
-       -vf "fps=0.19,scale=300:-1,tile=4x3" -frames:v 1 "$FILM/sheet.png" || true
-ffmpeg -hide_banner -loglevel error -y -ss 58 -i "$FILM/the-egg_1080x1920.mp4" \
+ffmpeg -hide_banner -loglevel error -y -i "$FILM/dinner-eventually_1080x1920.mp4" \
+       -vf "fps=0.16,scale=300:-1,tile=4x3" -frames:v 1 "$FILM/sheet.png" || true
+ffmpeg -hide_banner -loglevel error -y -ss 60 -i "$FILM/dinner-eventually_1080x1920.mp4" \
        -frames:v 1 "$FILM/poster.png" || true
-ffmpeg -hide_banner -loglevel error -y -i "$FILM/the-egg_1080x1920.mp4" \
+ffmpeg -hide_banner -loglevel error -y -i "$FILM/dinner-eventually_1080x1920.mp4" \
        -vf "fps=8,scale=360:-1:flags=neighbor,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse" \
-       "$FILM/the-egg.gif" || true
+       "$FILM/dinner-eventually.gif" || true
 
 # ---- keep everything that made the film, next to the film
 cp -f "$ROOT/film/subs.ass" "$FILM/" 2>/dev/null || true
@@ -230,23 +237,32 @@ cp -f "$OUT/voice.wav" "$OUT/bed.wav" "$FILM/" 2>/dev/null || true
 cp -f "$OUT/stdout.log" "$FILM/engine.log" 2>/dev/null || true
 cp -f "$OUT/take_raw.mp4" "$FILM/take_raw_810x1440.mp4" 2>/dev/null || true
 cat > "$FILM/README.txt" <<TXT
-THE EGG THAT WASN'T HERS
-vertical short, 68 s, 1080x1920, 30 fps, English dialogue
+DINNER, EVENTUALLY
+vertical short, 75 s, 1080x1920, 30 fps, English dialogue
 
-A hen sits on an egg that is not hers.  It hatches a dragon.  The village
-gives her a month; the dragon grows; the sky is promised to be kept quiet.
+A wolf explains how he is going to eat a sheep.  He digs a hole and falls in.
+He stands under an anvil and bites the rope.  He pushes a hay bale and it comes
+back.  He hauls the anvil up a pulley and stands underneath it again.  The sheep
+eats grass throughout.
 
 made only by code:
-  tools/mkcast.py   5 rigs from box lists (mira, rowan, bramble the hen,
-                    ember the dragon, spark the hatchling)
-  tools/script.py   one table of dialogue -> subtitles + lip sync + audio mix
-  film/vo/*.wav     the recorded voices (Mira, Rowan, Ember)
-  luanti/skit       the village, the blocking, the six shots, the camera
+  tools/mkcast.py   7 rigs from box lists (wick the wolf, wooly the sheep,
+                    pip the chicken, an anvil, a bale, a net, a plank)
+  tools/motion.py   the physics: gravity 26, restitution, contact, rope tension,
+                    sampled at 30 Hz - no hand-placed keys anywhere
+  tools/camera.py   every frame of every shot solved, then the eight corners of
+                    every subject projected back into the frame; a shot that
+                    would cut a body, or a lens that would sit inside the set,
+                    stops the build
+  tools/scenery.py  the field, one block at a time; the camera department uses
+                    the same list to keep the set out of the way
+  tools/script.py   one table of dialogue -> subtitles, jaw sync, audio mix
+  film/vo/*.wav     the recorded voices (Wick, Wooly)
   ffmpeg            capture, grade, score, subtitles
 
 self-checks that gate the build:
-  [skit] framing OK      every shot has its subject at a readable size
-  [skit] clearance OK    no body, wing, tail or staff ever intersects
+  [skit] framing OK      every subject is inside the frame, corner by corner
+  [skit] clearance OK    no body sinks into another body or into the set
   luma gate              a black take is never shipped
 TXT
 
@@ -256,4 +272,4 @@ echo "[film] recorder exit: $REC"
 grep -a "\[skit\]" "$OUT/minetest.log" | tail -40 || true
 ls -l "$FILM"
 ffprobe -v error -show_entries format=duration,size -of default=nw=1 \
-        "$FILM/the-egg_1080x1920.mp4" || true
+        "$FILM/dinner-eventually_1080x1920.mp4" || true

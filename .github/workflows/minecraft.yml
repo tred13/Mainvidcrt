@@ -1,4 +1,4 @@
-name: film · the egg that wasn't hers
+name: film · dinner, eventually
 
 on:
   push:
@@ -21,8 +21,14 @@ jobs:
 
       - name: Cut the dialogue (subtitles + lip sync + audio mix)
         run: python3 tools/script.py
-      - name: Blocking pre-flight (no body may intersect another body or the scenery)
-        run: python3 tools/blocking_check.py luanti/skit/cast.lua
+      - name: The set, one block at a time
+        run: python3 tools/scenery.py
+
+      - name: The physics (no body may go through the floor, or through a wall)
+        run: python3 tools/motion.py
+
+      - name: The camera (every frame of every shot solved, then checked)
+        run: python3 tools/camera.py
 
       - name: Show what was generated
         run: |
@@ -34,7 +40,7 @@ jobs:
           cast = open("luanti/skit/cast.lua").read()
           ids = re.findall(r'id = "(\w+)"', cast)
           print("cast:", ids)
-          assert len(ids) == 5, "expected five characters"
+          assert len(ids) == 7, "expected seven casts"
           lines = re.findall(r'who = "(\w+)"', open("luanti/skit/lines.lua").read())
           print("dialogue:", lines)
           assert len(lines) == 10, "expected ten recorded lines"

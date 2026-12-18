@@ -1,10 +1,20 @@
--i film/vo/m1.wav
--i film/vo/r1.wav
--i film/vo/m2.wav
--i film/vo/r2.wav
--i film/vo/m3.wav
--i film/vo/r3.wav
--i film/vo/d1.wav
--i film/vo/m4.wav
--i film/vo/d2.wav
--i film/vo/m5.wav
+-i
+/home/user/Mainvidcrt/film/vo/wick_01_wick.wav
+-i
+/home/user/Mainvidcrt/film/vo/wooly_02_wooly.wav
+-i
+/home/user/Mainvidcrt/film/vo/wick_03_wick.wav
+-i
+/home/user/Mainvidcrt/film/vo/wick_04_wick.wav
+-i
+/home/user/Mainvidcrt/film/vo/wooly_05_wooly.wav
+-i
+/home/user/Mainvidcrt/film/vo/wick_06_wick.wav
+-i
+/home/user/Mainvidcrt/film/vo/wick_07_wick.wav
+-i
+/home/user/Mainvidcrt/film/vo/wooly_08_wooly.wav
+-i
+/home/user/Mainvidcrt/film/vo/wooly_09_wooly.wav
+-i
+/home/user/Mainvidcrt/film/vo/wooly_10_wooly.wav

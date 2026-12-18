@@ -1,11 +1,1 @@
-[0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=2400:all=1[v0];
-[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=8400:all=1[v1];
-[2:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=13600:all=1[v2];
-[3:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=17900:all=1[v3];
-[4:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=24400:all=1[v4];
-[5:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=28200:all=1[v5];
-[6:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=40000:all=1[v6];
-[7:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=45000:all=1[v7];
-[8:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=50000:all=1[v8];
-[9:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1.0,adelay=57600:all=1[v9];
-[v0][v1][v2][v3][v4][v5][v6][v7][v8][v9]amix=inputs=10:duration=longest:normalize=0,alimiter=limit=0.9[voice]
+[0:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=6100|6100[v0];[1:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=21200|21200[v1];[2:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=23600|23600[v2];[3:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=27400|27400[v3];[4:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=31000|31000[v4];[5:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=34900|34900[v5];[6:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=38600|38600[v6];[7:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=43600|43600[v7];[8:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=55400|55400[v8];[9:a]aresample=48000,aformat=channel_layouts=mono,volume=1.0,adelay=61000|61000[v9];[v0][v1][v2][v3][v4][v5][v6][v7][v8][v9]amix=inputs=10:duration=longest:normalize=0,acompressor=threshold=0.12:ratio=3:attack=6:release=180,alimiter=limit=0.95[voice]

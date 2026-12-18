@@ -1,27 +1,34 @@
 [Script Info]
-Title: The Egg That Wasn't Hers
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
-WrapStyle: 0
+WrapStyle: 2
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,DejaVu Sans,58,&H00FFFFFF,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,300,1
-Style: Card,DejaVu Sans,84,&H00E8F0F6,&H000000FF,&H00080808,&H90000000,-1,0,0,0,100,100,7,0,1,5,3,8,72,72,150,1
+Style: Say,DejaVu Sans,54,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,90,90,300,1
+Style: Who,DejaVu Sans,38,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,90,90,360,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:02.40,0:00:05.64,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}Bramble. That's not a chicken egg.
-Dialogue: 0,0:00:08.40,0:00:13.39,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H00C8B4F0}ROWAN\N{\r\fad(120,120)}The shell is warm as a furnace, girl. Step away from it.
-Dialogue: 0,0:00:13.60,0:00:17.65,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}It's not a monster. It's just early.
-Dialogue: 0,0:00:17.90,0:00:22.01,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H00C8B4F0}ROWAN\N{\r\fad(120,120)}I have seen what hatches from eggs like that one.
-Dialogue: 0,0:00:24.40,0:00:28.02,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}Look at him. She's keeping him warm.
-Dialogue: 0,0:00:28.20,0:00:33.31,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H00C8B4F0}ROWAN\N{\r\fad(120,120)}You have one month. Then the sky will notice.
-Dialogue: 0,0:00:40.00,0:00:41.63,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0078A8FF}EMBER\N{\r\fad(120,120)}They want me gone.
-Dialogue: 0,0:00:45.00,0:00:49.10,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}They want to be safe, Ember. It's not the same thing.
-Dialogue: 0,0:00:50.00,0:00:52.35,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0078A8FF}EMBER\N{\r\fad(120,120)}But I will keep the sky quiet for her.
-Dialogue: 0,0:00:57.60,0:01:01.22,Sub,,0,0,0,,{\fad(120,120)\fs36\c&H0090D890}MIRA\N{\r\fad(120,120)}Fly low. Come back when the harvest is in.
-Dialogue: 0,0:00:34.10,0:00:37.20,Card,,0,0,0,,{\fad(600,700)}SIX MONTHS LATER
-Dialogue: 0,0:01:02.60,0:01:06.80,Card,,0,0,0,,{\fad(600,700)}THE EGG THAT WASN'T HERS
+Dialogue: 0,0:00:06.00,0:00:10.23,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
+Dialogue: 1,0:00:06.00,0:00:10.23,Say,,0,0,0,,Tonight, I eat sheep. It is not complicated.
+Dialogue: 0,0:00:21.10,0:00:23.41,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
+Dialogue: 1,0:00:21.10,0:00:23.41,Say,,0,0,0,,You are in the hole.
+Dialogue: 0,0:00:23.50,0:00:26.86,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
+Dialogue: 1,0:00:23.50,0:00:26.86,Say,,0,0,0,,I am aware I am in the hole.
+Dialogue: 0,0:00:27.30,0:00:30.08,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
+Dialogue: 1,0:00:27.30,0:00:30.08,Say,,0,0,0,,New plan. I bite the rope.
+Dialogue: 0,0:00:30.90,0:00:32.35,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
+Dialogue: 1,0:00:30.90,0:00:32.35,Say,,0,0,0,,Physics.
+Dialogue: 0,0:00:34.80,0:00:38.22,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
+Dialogue: 1,0:00:34.80,0:00:38.22,Say,,0,0,0,,I push. It rolls. I win.
+Dialogue: 0,0:00:38.50,0:00:40.21,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
+Dialogue: 1,0:00:38.50,0:00:40.21,Say,,0,0,0,,Why is it coming back?
+Dialogue: 0,0:00:43.50,0:00:45.16,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
+Dialogue: 1,0:00:43.50,0:00:45.16,Say,,0,0,0,,It bounced.
+Dialogue: 0,0:00:55.30,0:00:57.14,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
+Dialogue: 1,0:00:55.30,0:00:57.14,Say,,0,0,0,,That is my anvil.
+Dialogue: 0,0:01:00.90,0:01:03.21,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
+Dialogue: 1,0:01:00.90,0:01:03.21,Say,,0,0,0,,Same time tomorrow?
