@@ -1,10 +1,12 @@
 --[[
-  THE GUARDIAN  ·  a 24 second vertical short, shot inside a real VoxeLibre world
+  THE GUARDIAN · a 24 second vertical short, shot inside a real VoxeLibre world
 
-  Nothing on screen is an asset: the four characters are meshes generated from
-  code by tools/mkcast.py, the keep is built from VoxeLibre nodes at run time,
-  the camera is the player's eyes driven by a keyframe list, and the dialogue
-  is buried in post by ffmpeg.  A marker file starts the CI recorder.
+  Every character is a rig of exact-size boxes (see tools/mkcast.py): each box
+  is one "cube" entity, so its size in blocks is guaranteed - no mesh scaling
+  surprises.  Joints (head, arms, legs) swing, so the cast walks like
+  Minecraft instead of sliding or hopping.  The keep is built from VoxeLibre
+  nodes at run time, the camera is the player's eyes on a keyframe list, and
+  the dialogue is burned in by ffmpeg afterwards.
 ]]
 
 local LOG = core.log
@@ -12,8 +14,10 @@ local US = core.get_us_time
 local modpath = core.get_modpath("skit")
 local CAST = dofile(modpath .. "/cast.lua")
 
-local DUR = 24.0          -- seconds of film
-local FLOOR = 0.0         -- the courtyard surface sits at the origin height
+local DUR = 24.0
+local FOV_CFG = 40.0        -- minetest.conf fov (vertical, degrees)
+local PORTRAIT = 1.4        -- engine widens the vertical fov on a 9:16 screen
+local TAN_HALF = math.tan(math.rad(FOV_CFG * PORTRAIT * 0.5))
 
 local function v3(x, y, z) return {x = x, y = y, z = z} end
 local function lerp(a, b, u) return a + (b - a) * u end
@@ -22,37 +26,48 @@ local function smooth(u)
     return u * u * (3 - 2 * u)
 end
 
--- models are authored facing -Z, so this is the yaw that points one at (dx,dz)
+-- the engine's own convention, so parts and yaw can never disagree
+local function rot(v, pitch, yaw)
+    return vector.rotate(v, {x = pitch, y = yaw, z = 0})
+end
+
+-- models are authored facing -Z
 local function face_yaw(dx, dz) return math.atan2(-dx, -dz) end
 
 local S = {
     origin = nil, t0 = nil, player = nil, built = false,
-    actors = {}, cal = nil, logged = false, hud = 0,
+    actors = {}, cal = nil, logged = false, steps = 0,
 }
 
--- ------------------------------------------------------------------- the cast
-for _, c in ipairs(CAST) do
-    core.register_entity("skit:" .. c.id, {
-        initial_properties = {
-            visual = "mesh",
-            mesh = c.mesh,
-            textures = {"cast.png"},
-            -- Luanti normalises a mesh into a unit box; the model is authored
-            -- `height` blocks tall, so visual_size = height brings it back
-            visual_size = {x = c.height, y = c.height, z = c.height},
-            collisionbox = {-0.45, 0.0, -0.45, 0.45, c.height, 0.45},
-            physical = false,
-            static_save = false,
-            pointable = false,
-            nametag = "",
-        },
-        on_activate = function(self)
-            self.object:set_armor_groups({immortal = 1})
-            self.object:set_properties({physical = false})
-        end,
-        get_staticdata = function() return "" end,
-    })
-end
+-- ------------------------------------------------------------------ textures
+local TEX = {}
+local MATERIALS = {"steel", "steel_dark", "gold", "red", "red_dark", "skin", "wood",
+                   "void", "purple", "purple_dark", "green", "green_dark", "leather",
+                   "blue", "white", "grey"}
+local TEX = {}
+for _, m in ipairs(MATERIALS) do TEX[m] = m .. ".png" end
+local DEFAULT_TEX = TEX.steel
+
+-- ------------------------------------------------------------------- entities
+core.register_entity("skit:part", {
+    initial_properties = {
+        visual = "cube",
+        textures = {DEFAULT_TEX, DEFAULT_TEX, DEFAULT_TEX,
+                    DEFAULT_TEX, DEFAULT_TEX, DEFAULT_TEX},
+        visual_size = {x = 1, y = 1, z = 1},
+        physical = false,
+        static_save = false,
+        pointable = false,
+        automatic_rotate = false,
+        collisionbox = {-0.01, -0.01, -0.01, 0.01, 0.01, 0.01},
+        selectionbox = {-0.01, -0.01, -0.01, 0.01, 0.01, 0.01},
+    },
+    on_activate = function(self)
+        self.object:set_armor_groups({immortal = 1})
+        self.object:set_properties({physical = false})
+    end,
+    get_staticdata = function() return "" end,
+})
 
 -- -------------------------------------------------------------------- the set
 local function pick(list)
@@ -70,19 +85,6 @@ local function find_surface(p)
     return p.y
 end
 
-local function hide_hud(player)
-    pcall(function()
-        player:hud_set_flags({hotbar = false, healthbar = false, crosshair = false,
-                              wielditem = false, breathbar = false, minimap = false,
-                              chat = false})
-    end)
-    pcall(function()
-        local ids = {}
-        for id in pairs(player:hud_get_all() or {}) do ids[#ids + 1] = id end
-        for i = 1, #ids do player:hud_remove(ids[i]) end
-    end)
-end
-
 local N = {}
 
 local function build_set(player)
@@ -95,7 +97,6 @@ local function build_set(player)
     N.brick  = pick({"mcl_core:stonebrick", "mcl_core:stone"})
     N.cobble = pick({"mcl_core:cobble", "mcl_core:stone"})
     N.plank  = pick({"mcl_core:wood", "mcl_core:darkwood"})
-    N.dark   = pick({"mcl_core:darkwood", "mcl_core:wood"})
     N.wool   = pick({"mcl_wool:red", "mcl_core:redwool", "mcl_core:stone"})
     N.torch  = pick({"mcl_torches:torch", "mcl_core:torch"})
     N.hay    = pick({"mcl_farming:hay_block", "mcl_core:wood"})
@@ -108,6 +109,8 @@ local function build_set(player)
         if not list then list = {} pending[name] = list end
         list[#list + 1] = v3(o.x + dx, o.y + dy, o.z + dz)
     end
+    -- flushing between phases matters: a later bulk write must not erase an
+    -- earlier one (that is how the keep wall vanished the first time)
     local function flush()
         for name, list in pairs(pending) do
             local ok = pcall(function()
@@ -121,111 +124,129 @@ local function build_set(player)
                 for _, q in ipairs(list) do pcall(core.set_node, q, {name = name}) end
             end
         end
+        pending = {}
     end
 
-    -- 1. clear a courtyard in the terrain
-    for dx = -11, 11 do
-        for dz = -10, 9 do
-            for dy = 0, 12 do put(dx, dy, dz, "air") end
+    -- 1. clear the courtyard out of the terrain
+    for dx = -13, 13 do
+        for dz = -12, 11 do
+            for dy = 0, 14 do put(dx, dy, dz, "air") end
         end
     end
-    -- 2. paving: stone courtyard with a cobble path from the gate
-    for dx = -10, 10 do
-        for dz = -9, 5 do
+    flush()
+
+    -- 2. paving
+    for dx = -12, 12 do
+        for dz = -11, 8 do
             local name = N.brick
-            if dx >= -1 and dx <= 1 and dz <= 5 then name = N.cobble end
+            if dx >= -1 and dx <= 1 then name = N.cobble end
             put(dx, -1, dz, name)
         end
     end
-    -- 3. the keep wall, with a gate you can walk through
-    for dx = -10, 10 do
-        for dy = 0, 5 do
+    -- 3. the keep wall, 7 high, with a gate you can walk through
+    for dx = -12, 12 do
+        for dy = 0, 6 do
             local gate = (dx >= -1 and dx <= 1 and dy <= 3)
-            if not gate then put(dx, dy, 6, N.brick) end
+            if not gate then put(dx, dy, 8, N.brick) end
         end
     end
-    -- battlements on the wall walk
-    for dx = -10, 10, 2 do put(dx, 6, 6, N.brick) end
-    -- 4. two towers, four blocks square, two proud of the wall
+    for dx = -12, 12, 2 do put(dx, 7, 8, N.brick) end
+    -- 4. two towers, four by four, rising two blocks above the wall
     for _, side in ipairs({-1, 1}) do
         for i = 0, 3 do
             for dz = 0, 3 do
-                for dy = 0, 8 do
-                    put(side * (7 + i), dy, 5 + dz, N.brick)
-                end
+                for dy = 0, 9 do put(side * (9 + i), dy, 7 + dz, N.brick) end
             end
         end
         for i = 0, 3, 2 do
-            for dz = 0, 3, 3 do put(side * (7 + i), 9, 5 + dz, N.brick) end
+            for dz = 0, 3, 3 do put(side * (9 + i), 10, 7 + dz, N.brick) end
         end
-        -- a hanging banner on the wall face
-        for dx = 0, 1 do
-            for dy = 2, 4 do put(side * (4 + dx), dy, 5, N.wool) end
-        end
-        put(side * 4, 3, 5, N.gold)
-        -- torch on the paving in front of the wall
-        put(side * 3, 0, 4, N.torch)
+        -- banner hanging flat on the wall face
+        for dy = 3, 5 do put(side * 4, dy, 7, N.wool) end
+        put(side * 4, 4, 7, N.gold)
+        -- torch standing on the paving
+        put(side * 6, 0, 6, N.torch)
     end
-    -- 5. a closed oak door behind the gate: the passage has depth
+    -- 5. a closed door behind the gate, so the passage has depth
     for dx = -1, 1 do
-        for dy = 0, 3 do put(dx, dy, 7, N.dark) end
+        for dy = 0, 3 do put(dx, dy, 9, N.plank) end
     end
-    -- 6. clutter: hay and crates against the wall
-    put(-4, 0, 2, N.hay) put(-4, 1, 2, N.hay) put(-5, 0, 2, N.hay)
-    put(4, 0, 2, N.plank) put(5, 0, 2, N.plank) put(4, 1, 2, N.plank)
+    flush()
+
+    -- 6. clutter
+    put(-6, 0, 3, N.hay) put(-6, 1, 3, N.hay) put(-7, 0, 3, N.hay)
+    put(5, 0, 3, N.plank) put(5, 1, 3, N.plank) put(6, 0, 3, N.plank)
     flush()
 
     S.built = true
 end
 
--- --------------------------------------------------------------------- actors
--- p / faces are relative to the courtyard origin; y = 0 is the paving
-local ACTORS = {
+-- --------------------------------------------------------------------- acting
+-- stand = ground position, walk = a two-key path, faces = where to look,
+-- lift = a joint that swings during a shot
+local SHOW = {
     {
         id = "knight",
-        keys = {{t = 0.00, p = {0.0, 0.0, 5.4}}, {t = 7.20, p = {0.7, 0.0, 0.6}}},
-        faces = {{t = 0.00, p = {0.0, 1.3, -8.0}},
-                 {t = 7.40, p = {-2.6, 1.3, -1.8}},
-                 {t = 17.60, p = {-0.3, 1.1, -7.0}}},
+        walk = {t0 = 0.8, t1 = 3.6, from = {0.5, 3.4}, to = {0.7, 0.6}},
+        faces = {{t = 0.0, p = {0.4, 1.3, -6.0}},
+                 {t = 3.8, p = {-1.6, 1.2, -0.4}},
+                 {t = 17.2, p = {0.2, 1.2, -6.0}}},
+        lift = {t0 = 12.4, t1 = 12.9, t2 = 16.2, t3 = 16.7,
+                joint = "arm_r", angle = -2.0},
     },
-    {
-        id = "mage",
-        p = {-2.6, 0.0, -1.8},
-        faces = {{t = 0.00, p = {0.7, 1.4, 0.6}}},
-        sway = 0.06,
-    },
-    {
-        id = "captain",
-        p = {3.0, 0.0, 2.6},
-        faces = {{t = 0.00, p = {0.0, 1.4, -5.0}},
-                 {t = 7.40, p = {0.7, 1.3, 0.6}}},
-        sway = 0.04,
-    },
-    {
-        id = "archer",
-        p = {3.5, 6.0, 6.0},
-        faces = {{t = 0.00, p = {0.0, 1.2, -4.0}}},
-        sway = 0.05,
-    },
+    {id = "mage", stand = {-1.6, -0.4}, faces = {{t = 0.0, p = {0.9, 1.4, 0.4}}}, sway = 0.05},
+    {id = "captain", stand = {1.9, 1.5}, faces = {{t = 0.0, p = {0.4, 1.4, -6.0}},
+                                                 {t = 4.0, p = {0.9, 1.3, 0.4}}}},
+    {id = "archer", stand = {-2.4, 2.2}, faces = {{t = 0.0, p = {0.4, 1.3, -4.0}},
+                                                 {t = 4.0, p = {-1.6, 1.3, -0.4}}}},
 }
 
--- returns the position at t and whether the actor is on the move (1) or not (0)
-local function as_v(a) return {x = a[1], y = a[2], z = a[3]} end
+local function cast_def(id)
+    for _, c in ipairs(CAST) do
+        if c.id == id then return c end
+    end
+    return nil
+end
 
-local function path_at(keys, t)
-    local first, last = keys[1], keys[#keys]
-    if t <= first.t then return as_v(first.p), 0.0 end
-    if t >= last.t then return as_v(last.p), 0.0 end
-    for i = 1, #keys - 1 do
-        local a, b = keys[i], keys[i + 1]
-        if t >= a.t and t <= b.t then
-            local u = smooth((t - a.t) / math.max(1e-3, b.t - a.t))
-            return {x = lerp(a.p[1], b.p[1], u),
-                    y = lerp(a.p[2], b.p[2], u),
-                    z = lerp(a.p[3], b.p[3], u)}, 1.0
+local function spawn_cast()
+    local o = S.origin
+    for _, spec in ipairs(SHOW) do
+        local def = cast_def(spec.id)
+        if def then
+            local start = spec.walk and spec.walk.from or spec.stand
+            local a = {
+                spec = spec, def = def, parts = {},
+                x = start[1], z = start[2], y = 0.0,
+                yaw = 0.0, phase = 0.0, lift = 0.0,
+            }
+            for _, p in ipairs(def.parts) do
+                local centre = {(p.a[1] + p.b[1]) / 2, (p.a[2] + p.b[2]) / 2,
+                                (p.a[3] + p.b[3]) / 2}
+                local size = {p.b[1] - p.a[1], p.b[2] - p.a[2], p.b[3] - p.a[3]}
+                local pivot = def.joints[p.j] or {0, 0, 0}
+                local e = core.add_entity(v3(o.x + a.x + centre[1],
+                                             o.y + centre[2],
+                                             o.z + a.z + centre[3]), "skit:part")
+                if e then
+                    local tex = TEX[p.m] or DEFAULT_TEX
+                    e:set_properties({
+                        visual_size = {x = size[1], y = size[2], z = size[3]},
+                        textures = {tex, tex, tex, tex, tex, tex},
+                    })
+                    a.parts[#a.parts + 1] = {
+                        obj = e, joint = p.j,
+                        rel = v3(centre[1] - pivot[1], centre[2] - pivot[2],
+                                 centre[3] - pivot[3]),
+                        pivot = v3(pivot[1], pivot[2], pivot[3]),
+                        size = v3(size[1], size[2], size[3]),
+                        tex = TEX[p.m] or DEFAULT_TEX,
+                    }
+                end
+            end
+            S.actors[#S.actors + 1] = a
+            LOG("action", string.format("[skit] %s: %d boxes", spec.id, #a.parts))
         end
     end
-    return as_v(last.p), 0.0
 end
 
 local function face_at(list, t)
@@ -236,33 +257,73 @@ local function face_at(list, t)
     return cur
 end
 
-local function spawn_cast()
-    local o = S.origin
-    for _, spec in ipairs(ACTORS) do
-        local at = spec.keys and spec.keys[1].p or spec.p
-        local e = core.add_entity(v3(o.x + at[1], o.y + at[2], o.z + at[3]),
-                                  "skit:" .. spec.id)
-        if e then
-            S.actors[#S.actors + 1] = {spec = spec, obj = e}
-            LOG("action", "[skit] spawned " .. spec.id)
-        else
-            LOG("warning", "[skit] could not spawn " .. spec.id)
-        end
+local function pose(actor, t)
+    local spec = actor.spec
+    local moving = false
+    if spec.walk then
+        local w = spec.walk
+        local u = smooth((t - w.t0) / math.max(1e-3, w.t1 - w.t0))
+        if t >= w.t0 and t <= w.t1 then moving = true end
+        actor.x = lerp(w.from[1], w.to[1], u)
+        actor.z = lerp(w.from[2], w.to[2], u)
     end
+
+    local look = face_at(spec.faces, t)
+    local dx, dz = look[1] - actor.x, look[3] - actor.z
+    if moving and spec.walk then
+        local w = spec.walk
+        dx, dz = w.to[1] - w.from[1], w.to[2] - w.from[2]
+    end
+    if math.abs(dx) + math.abs(dz) > 1e-4 then
+        actor.yaw = face_yaw(dx, dz)
+    end
+    if spec.sway then
+        actor.yaw = actor.yaw + math.sin(t * 0.7) * spec.sway
+    end
+
+    -- joints
+    local jp = {head = 0, arm_l = 0, arm_r = 0, leg_l = 0, leg_r = 0}
+    local bob = 0.0
+    if moving then
+        actor.phase = actor.phase + 0.0
+        local ph = t * 8.6
+        local sw = math.sin(ph)
+        jp.leg_l = 0.62 * sw
+        jp.leg_r = -0.62 * sw
+        jp.arm_l = -0.55 * sw
+        jp.arm_r = 0.55 * sw
+        bob = 0.035 * math.abs(sw)
+        jp.head = 0.05 * math.sin(ph * 0.5)
+    else
+        local idle = math.sin(t * 1.4) * 0.05
+        jp.arm_l = idle
+        jp.arm_r = -idle
+        jp.head = math.sin(t * 0.8) * 0.04
+    end
+    -- a hand raised during the hero shot
+    if spec.lift then
+        local l = spec.lift
+        local p = 0.0
+        if t > l.t0 and t < l.t3 then
+            if t < l.t1 then p = smooth((t - l.t0) / (l.t1 - l.t0))
+            elseif t > l.t2 then p = 1.0 - smooth((t - l.t2) / (l.t3 - l.t2))
+            else p = 1.0 end
+        end
+        jp[l.joint] = jp[l.joint] + p * l.angle
+    end
+    return jp, bob
 end
 
 -- --------------------------------------------------------------------- camera
--- each entry: offset from the courtyard centre and the point it looks at.
--- two entries with the same t are a cut.
 local CAMERA = {
-    {t = 0.00,  off = {0.20, 1.85, -8.20}, look = {0.00, 1.30, 2.00}},
-    {t = 5.60,  off = {0.10, 1.70, -6.90}, look = {0.00, 1.25, 1.20}},
-    {t = 5.60,  off = {2.60, 1.60, -4.40}, look = {-0.60, 1.20, -1.00}},  -- cut
-    {t = 11.60, off = {2.30, 1.55, -3.90}, look = {-0.50, 1.15, -1.10}},
-    {t = 11.60, off = {-1.30, 0.95, -3.20}, look = {0.50, 1.60, -0.30}},  -- cut
-    {t = 17.60, off = {-1.10, 1.05, -2.90}, look = {0.55, 1.60, -0.30}},
-    {t = 17.60, off = {-0.30, 1.50, -6.60}, look = {0.00, 1.30, 2.20}},   -- cut
-    {t = 23.90, off = {-0.20, 3.10, -9.00}, look = {0.00, 1.20, 2.60}},
+    {t = 0.00,  off = {0.50, 1.65, -4.60}, look = {0.60, 1.25, 1.20}},
+    {t = 5.40,  off = {0.40, 1.55, -4.20}, look = {0.70, 1.25, 0.60}},
+    {t = 5.40,  off = {1.80, 1.50, -4.60}, look = {-0.70, 1.20, -0.10}},   -- cut
+    {t = 11.20, off = {1.55, 1.45, -4.20}, look = {-0.60, 1.20, -0.20}},
+    {t = 11.20, off = {1.90, 1.35, -2.40}, look = {0.70, 1.55, 0.40}},     -- cut
+    {t = 17.20, off = {1.70, 1.40, -2.20}, look = {0.70, 1.60, 0.40}},
+    {t = 17.20, off = {0.20, 2.70, -6.80}, look = {0.00, 1.30, 1.40}},     -- cut
+    {t = 23.90, off = {0.10, 3.30, -7.60}, look = {0.00, 1.20, 1.80}},
 }
 
 local function camera_at(t)
@@ -285,6 +346,34 @@ local function camera_at(t)
            v3(o.x + lerp(a.look[1], b.look[1], u),
               o.y + lerp(a.look[2], b.look[2], u),
               o.z + lerp(a.look[3], b.look[3], u))
+end
+
+-- how tall a character should look on screen, as a fraction of frame height.
+-- pure maths, so a badly framed shot fails the build instead of shipping.
+local function framing_report()
+    local subjects = {}
+    for _, a in ipairs(SHOW) do
+        local p = a.stand or a.walk.from
+        subjects[#subjects + 1] = {id = a.id, x = p[1], z = p[2]}
+    end
+    local ok = true
+    for i = 1, #CAMERA do
+        local k = CAMERA[i]
+        if i == 1 or k.t ~= CAMERA[i - 1].t or i == #CAMERA then
+            local cam = v3(k.off[1], k.off[2], k.off[3])
+            local best, near = 999, nil
+            for _, s in ipairs(subjects) do
+                local d = math.sqrt((cam.x - s.x) ^ 2 + cam.y ^ 2 + (cam.z - s.z) ^ 2)
+                if d < best then best, near = d, s.id end
+            end
+            local frac = 2.2 / (2 * best * TAN_HALF)
+            local flag = (frac > 0.15 and frac < 0.95) and "ok" or "BAD"
+            if flag == "BAD" then ok = false end
+            LOG("action", string.format("[skit] FRAMING t=%.1f near=%s dist=%.2f frac=%.2f %s",
+                k.t, tostring(near), best, frac, flag))
+        end
+    end
+    return ok
 end
 
 -- measure the look convention once, then reuse it (repeating it flickers)
@@ -321,12 +410,6 @@ local function aim(player, pos, target)
     local c = S.cal
     player:set_look_horizontal(math.atan2(c.x * dx, c.z * dz), true)
     player:set_look_vertical(c.p * math.atan2(dy, horiz), true)
-
-    if not S.logged then
-        S.logged = true
-        local d = player:get_look_dir()
-        LOG("action", string.format("[skit] aim dir %.2f %.2f %.2f", d.x, d.y, d.z))
-    end
 end
 
 -- ----------------------------------------------------------------------- run
@@ -338,9 +421,7 @@ local function start_timeline()
 end
 
 local function step(t)
-    if not S.player or not S.built or not S.t0 then return end
     local o = S.origin
-
     local pos, target = camera_at(t)
     pcall(function()
         S.player:set_pos(pos)
@@ -348,65 +429,67 @@ local function step(t)
     end)
 
     for _, a in ipairs(S.actors) do
-        local spec = a.spec
-        local pp, moving = path_at(spec.keys or {{t = 0, p = spec.p}}, t)
-        local fx, fy, fz = pp.x, pp.y, pp.z
-        local look = face_at(spec.faces, t)
-        local yaw
-        if moving > 0.1 and spec.keys then
-            -- walking: face the way we are going
-            local dir = face_at({{t = 0, p = spec.keys[#spec.keys].p}}, 0)
-            yaw = face_yaw(dir[1] - spec.keys[1].p[1], dir[3] - spec.keys[1].p[3])
-        else
-            yaw = face_yaw(look[1] - fx, look[3] - fz)
+        local jp, bob = pose(a, t)
+        local base = v3(o.x + a.x, o.y + bob, o.z + a.z)
+        for _, part in ipairs(a.parts) do
+            local r = rot(part.rel, jp[part.joint] or 0, 0)
+            local localpos = v3(part.pivot.x + r.x,
+                                part.pivot.y + r.y,
+                                part.pivot.z + r.z)
+            local w = rot(localpos, 0, a.yaw)
+            pcall(function()
+                part.obj:set_pos(v3(base.x + w.x, base.y + w.y, base.z + w.z))
+                part.obj:set_rotation({x = jp[part.joint] or 0, y = a.yaw, z = 0})
+            end)
         end
-        if spec.sway and not spec.keys then
-            yaw = yaw + math.sin(t * 0.8) * (spec.sway or 0)
-        end
-        local bob = 0.0
-        if moving > 0.1 and spec.keys then
-            bob = 0.05 * math.abs(math.sin(t * 7.0))
-        end
-        pcall(function()
-            a.obj:set_pos(v3(o.x + fx, o.y + fy + bob, o.z + fz))
-            a.obj:set_yaw(yaw)
-        end)
-    end
-
-    -- keep the light where the film wants it
-    S.hud = S.hud + 1
-    if S.hud % 40 == 0 then
-        pcall(function() core.set_timeofday(0.30) end)
-        pcall(function()
-            S.player:hud_set_flags({hotbar = false, healthbar = false,
-                                    crosshair = false, wielditem = false,
-                                    breathbar = false, minimap = false, chat = false})
-        end)
-    end
-    if t > DUR + 6 then
-        pcall(function() S.player:set_pos(v3(o.x, o.y + 30, o.z)) end)
     end
 end
 
 core.register_globalstep(function(dtime)
     if not S.player or not S.built or not S.t0 then return end
+    S.steps = S.steps + 1
     local t = US() / 1e6 - S.t0
     local ok, err = pcall(step, t)
     if not ok then
         S.errors = (S.errors or 0) + 1
-        if S.errors < 3 then
-            LOG("warning", "[skit] step error: " .. tostring(err))
+        if S.errors < 3 then LOG("warning", "[skit] step error: " .. tostring(err)) end
+    end
+    -- prop changes sent right after spawn can be dropped; repeat them early on
+    if S.steps < 40 and S.steps % 8 == 0 then
+        for _, a in ipairs(S.actors) do
+            for _, part in ipairs(a.parts) do
+                pcall(function()
+                    part.obj:set_properties({
+                        visual_size = part.size,
+                        textures = {part.tex, part.tex, part.tex,
+                                    part.tex, part.tex, part.tex},
+                    })
+                end)
+            end
         end
     end
+    -- the game keeps re-adding its HUD; strip it often
+    if S.steps % 4 == 0 then
+        pcall(function()
+            S.player:hud_set_flags({hotbar = false, healthbar = false,
+                                    crosshair = false, wielditem = false,
+                                    breathbar = false, minimap = false,
+                                    chat = false})
+        end)
+    end
+    if S.steps % 120 == 0 then pcall(function() core.set_timeofday(0.30) end) end
 end)
 
 local function on_join(player)
     S.player = player
     pcall(function() player:set_physics_override({speed = 0, jump = 0, gravity = 0}) end)
     pcall(function() player:set_armor_groups({immortal = 1}) end)
-    pcall(function() player:set_fov(55, false) end)
-    hide_hud(player)
-    pcall(function() player:set_clouds({density = 0.35, thickness = 4}) end)
+    pcall(function()
+        player:hud_set_flags({hotbar = false, healthbar = false, crosshair = false,
+                              wielditem = false, breathbar = false, minimap = false,
+                              chat = false})
+    end)
+    pcall(function() player:set_clouds({density = 0.30, thickness = 4}) end)
     pcall(function() core.set_timeofday(0.30) end)
 
     core.after(1.0, function()
@@ -414,10 +497,12 @@ local function on_join(player)
         if not ok then LOG("warning", "[skit] build_set failed: " .. tostring(err)) end
         local ok2, err2 = pcall(spawn_cast)
         if not ok2 then LOG("warning", "[skit] cast failed: " .. tostring(err2)) end
-        core.after(4.0, function()
+        core.after(3.0, function()
             local o = S.origin
-            pcall(function() player:set_pos(v3(o.x, o.y + 1.85, o.z - 8.2)) end)
-            core.after(2.5, start_timeline)
+            pcall(function() player:set_pos(v3(o.x + 0.5, o.y + 1.65, o.z - 4.6)) end)
+            local framed = framing_report()
+            LOG("action", "[skit] framing " .. (framed and "OK" or "BAD"))
+            core.after(2.0, start_timeline)
         end)
     end)
 end

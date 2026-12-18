@@ -109,11 +109,24 @@ if ! kill -0 $MT_PID 2>/dev/null; then
   grep -a "ServerError" "$OUT/stdout.log" | head -3 || true
   FAIL=1
 fi
+if grep -aq "step error" "$OUT/stdout.log"; then
+  echo "::error::actor step error:"
+  grep -a "step error" "$OUT/stdout.log" | head -3
+  FAIL=1
+fi
 if grep -aq "ServerError" "$OUT/stdout.log"; then
   echo "::error::lua error during the take:"
   grep -a "ServerError" "$OUT/stdout.log" | head -3
   FAIL=1
 fi
+# framing: the shoot itself reports how big the cast lands in frame
+if ! grep -aq "\[skit\] framing OK" "$OUT/stdout.log"; then
+  echo "::error::characters are badly framed:"
+  grep -a "FRAMING" "$OUT/stdout.log" | head -10
+  FAIL=1
+fi
+grep -a "FRAMING\|framing OK" "$OUT/stdout.log" || true
+
 YAVG="$(ffmpeg -hide_banner -nostats -i "$OUT/take_raw.mp4" \
         -vf "signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null - 2>/dev/null \
         | awk -F= '/YAVG/{s+=$2;n++} END{if(n==0)print 0; else printf "%.1f", s/n}')"
