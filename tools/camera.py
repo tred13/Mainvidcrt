@@ -24,12 +24,43 @@ Portrait arithmetic (fov 40, +1.4 for 9:16, 1080x1920):
     2.4 blocks long, and the frame is 0.56 as wide as it is tall.
 """
 import math
+import re
 import sys
 
 sys.path.insert(0, "tools")
-from blocking_check import parse_cast          # noqa: E402
 import motion                                   # noqa: E402
 import scenery                                  # noqa: E402
+
+def parse_cast(path):
+    text = open(path).read()
+    chars = {}
+    for block in re.split(r'\{id = "', text)[1:]:
+        cid = block.split('"')[0]
+        joints = {}
+        jblock = block.split("joints = {")[1].split("}, parts = {")[0]
+        for name, a, b, c in re.findall(r"(\w+) = \{(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\}", jblock):
+            joints[name] = (float(a), float(b), float(c))
+        parts = []
+        for m in re.finditer(
+                r'\{n = "(\w+)", j = "(\w+)", m = "\w+", f = (?:\w+|"\w+"),\s*'
+                r'a = \{(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\}, '
+                r'b = \{(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\}', block):
+            n, j, ax, ay, az, bx, by, bz = m.groups()
+            a = (float(ax), float(ay), float(az))
+            b = (float(bx), float(by), float(bz))
+            piv = joints[j]
+            centre = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+            half = ((b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2)
+            parts.append(dict(
+                n=n, j=j, half=half,
+                rel=(centre[0] - piv[0], centre[1] - piv[1], centre[2] - piv[2]),
+                pivot=piv))
+        height = float(re.search(r"height = ([\d.]+)", block).group(1))
+        chars[cid] = dict(joints=joints, parts=parts, height=height)
+    if not chars:
+        raise SystemExit("no characters found in " + path)
+    return chars
+
 
 FOV = 40.0
 PORTRAIT = 1.4
