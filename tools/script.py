@@ -13,21 +13,22 @@ import sys
 
 # who, start, what is said.  The end is measured from the recording.
 LINES = [
-    ("wick",   6.10, "Tonight, I eat sheep. It is not complicated."),
-    ("wooly", 21.20, "You are in the hole."),
-    ("wick",  23.60, "I am aware I am in the hole."),
-    ("wick",  27.40, "New plan. I bite the rope."),
-    ("wooly", 31.00, "Physics."),
-    ("wick",  34.90, "I push. It rolls. I win."),
-    ("wick",  38.60, "Why is it coming back?"),
-    ("wooly", 43.60, "It bounced."),
-    ("wooly", 55.40, "That is my anvil."),
-    ("wooly", 61.00, "Same time tomorrow?"),
+    ("nan",  2.60, "Gate report, Bo."),
+    ("bo",   5.30, "Nothing out here. Nothing at all."),
+    ("bo",  12.60, "The bale seals the gap. Problem solved."),
+    ("bo",  17.30, "No. No no no no."),
+    ("nan", 24.20, "Bo? Was that you?"),
+    ("bo",  27.80, "That was the plank."),
+    ("nan", 38.00, "Bo. There is a wolf in your hay."),
+    ("bo",  42.20, "I am aware there is a wolf in my hay."),
+    ("nan", 61.20, "You had one job."),
+    ("bo",  64.20, "It is warm in here."),
+    ("nan", 71.00, "Move over."),
 ]
 
-VOICE = {"wick": "wick", "wooly": "wooly"}
-COLOR = {"wick": r"&H00D9E8FF&", "wooly": r"&H00F4F4F4&"}
-NAME = {"wick": "WICK", "wooly": "WOOLY"}
+VOICE = {"bo": "bo", "nan": "nan"}
+COLOR = {"bo": r"&H00FFFFFF&", "nan": r"&H00C8F0C8&"}
+NAME = {"bo": "BO", "nan": "NAN"}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VO = os.path.join(ROOT, "film", "vo")
@@ -87,13 +88,18 @@ def main():
     if "--shift" in sys.argv:
         shift = float(sys.argv[sys.argv.index("--shift") + 1])
     clips, rows = [], []
+    free_at = 0.0
     for i, (who, t0, text) in enumerate(LINES, 1):
         path = os.path.join(VO, "%s_%02d_%s.wav" % (VOICE[who], i, who))
         if not os.path.exists(path):
             sys.exit("[script] missing recording: " + path)
         d = duration(path)
+        if t0 + shift < free_at + 0.12:
+            t0 = free_at + 0.12 - shift
+        d = duration(path)
         rows.append(dict(i=i, who=who, t0=t0 + shift, t1=t0 + d + 0.25 + shift,
                          text=text, wav=path, dur=d))
+        free_at = rows[-1]["t1"]
         clips.append(path)
 
     with open(os.path.join(ROOT, "luanti/skit/lines.lua"), "w") as fh:
@@ -103,25 +109,34 @@ def main():
                      % (r["i"], r["who"], r["t0"], r["t1"], r["text"]))
         fh.write("}\n")
 
-    # subtitles: name on its own line, the line under it, never overlapping
-    ass = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920",
-           "WrapStyle: 2", "ScaledBorderAndShadow: yes", "", "[V4+ Styles]",
-           "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
-           "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, "
-           "ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, "
-           "MarginL, MarginR, MarginV, Encoding",
-           "Style: Say,DejaVu Sans,54,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,"
-           "-1,0,0,0,100,100,0,0,1,3,2,2,90,90,300,1",
-           "Style: Who,DejaVu Sans,38,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,"
-           "-1,0,0,0,100,100,0,0,1,3,2,2,90,90,360,1", "", "[Events]",
-           "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, "
-           "Effect, Text"]
+    # ---- subtitles.  Comic Neue (the free Comic Sans), revealed one word at a
+    # time, never more than two lines, always inside the safe area.
+    HEAD = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080",
+            "PlayResY: 1920", "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
+            "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, "
+            "SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, "
+            "StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
+            "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding"]
+    STYLE = ("Style: Say,Comic Neue,74,&H00FFFFFF,&H00FFFFFF,&H00101820,&H78000000,"
+             "-1,0,0,0,100,100,1,0,1,5,3,2,80,80,330,1")
+    EVENTS = ["", "[Events]",
+              "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+              "MarginV, Effect, Text"]
+    ass = HEAD + [STYLE] + EVENTS
     for r in rows:
-        ass.append("Dialogue: 0,%s,%s,Who,,0,0,0,,{\\c%s}%s"
-                   % (ass_time(r["t0"] - 0.10), ass_time(r["t1"]),
-                      COLOR[r["who"]], NAME[r["who"]]))
-        ass.append("Dialogue: 1,%s,%s,Say,,0,0,0,,%s"
-                   % (ass_time(r["t0"] - 0.10), ass_time(r["t1"]), r["text"]))
+        words = r["text"].split()
+        weights = [max(2.0, len(w) + 1.0) for w in words]
+        total = sum(weights)
+        t0, t1 = r["t0"] - 0.06, r["t1"]
+        span = max(0.35, t1 - t0)
+        acc = 0.0
+        for k, w in enumerate(words):
+            acc += weights[k]
+            at = t0 + span * (acc - weights[k]) / total
+            to = t0 + span * acc / total if k < len(words) - 1 else t1
+            shown = " ".join(words[:k + 1])
+            ass.append("Dialogue: 0,%s,%s,Say,,0,0,0,,{\\c%s\\fad(90,0)}%s"
+                       % (ass_time(at), ass_time(to), COLOR[r["who"]], shown))
     open(os.path.join(ROOT, "film/subs.ass"), "w").write("\n".join(ass) + "\n")
 
     # the mix: each recording delayed to its place on the timeline

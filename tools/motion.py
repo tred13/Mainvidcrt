@@ -23,38 +23,20 @@ import math
 
 DUR = 75.0
 HZ = 30
-G = -26.0
+G = -32.0        # Minecraft gravity: 0.08 blocks / tick^2
 DT = 1.0 / 240.0
 REST = 0.16
 
 # ------------------------------------------------------------------ the place
-HOLE = dict(x0=-1.0, x1=1.0, z0=-2.0, z1=0.0, floor=-1.0)
-FENCE_Z = 5.00
-PULLEY = dict(x=-3.60, z=0.40, y=3.00)
-ANVIL_LEVER_Y = 2.30
-ANVIL_HIGH_Y = 2.60
+# one flat field, one haystack at x -3..-1, z 5..7, a fence at z = -9
+FENCE_Z = -9.00
 BALE_R = 0.75
-
-
-def in_hole(x, z):
-    return HOLE["x0"] <= x <= HOLE["x1"] and HOLE["z0"] <= z <= HOLE["z1"]
+WARM = (-2.00, 4.30)          # the dry patch in front of the haystack
 
 
 def ground_level(b, t):
-    """the highest thing under this body right now"""
-    g = 0.0
-    if in_hole(b.x, b.z):
-        g = HOLE["floor"]
-    if b.name == "anvil":
-        # after the first drop it is lying on a flattened wolf
-        if t > 29.60 and abs(b.x - WICK_FLAT[0]) < 0.9 and abs(b.z - WICK_FLAT[1]) < 1.5:
-            g = 0.52
-        if t > 59.00 and abs(b.x - WICK_FLAT[0]) < 0.9 and abs(b.z - WICK_FLAT[1]) < 1.5:
-            g = 0.52
-    return g
-
-
-WICK_FLAT = (-3.60, 0.40)
+    """the field is flat: the top of the grass is y = 0 everywhere"""
+    return 0.0
 
 
 class Body:
@@ -150,7 +132,7 @@ class Body:
         if self.free and self.on_ground:
             sp = math.hypot(self.vx, self.vz)
             if sp > 1e-6:
-                k = max(0.0, 1.0 - (0.13 * DT) / sp)
+                k = max(0.0, 1.0 - (1.10 * DT) / sp)
                 self.vx *= k
                 self.vz *= k
             if self.name == "bale" and self.z + BALE_R > FENCE_Z and self.vz > 0.0:
@@ -167,6 +149,9 @@ class Body:
         self.y += self.vy * DT
         if not self.on_ground:
             self.pitch += self.spin * DT
+            self.spin *= (1.0 - 2.2 * DT)
+        else:
+            self.spin = 0.0
 
         # the hay rolls at w = v / r
         if self.name == "bale":
@@ -203,81 +188,78 @@ class Body:
 
 
 def build():
-    wick = Body("wick", -1.2, 0, -4.6, yaw=math.radians(180))
-    wooly = Body("wooly", 1.60, 0, 3.20, yaw=math.radians(200))
-    pip = Body("pip", 4.40, 0, 3.60, yaw=math.radians(-160))
-    anvil = Body("anvil", PULLEY["x"] + 0.08, ANVIL_LEVER_Y, PULLEY["z"], heavy=True)
-    bale = Body("bale", -1.90, 0, 3.40)
-    bodies = [wick, wooly, pip, anvil, bale]
-    anvil.held = True
-    anvil.gx, anvil.gy, anvil.gz = PULLEY["x"] + 0.08, ANVIL_LEVER_Y, PULLEY["z"]
+    """NIGHT SHIFT - a guard, a haystack, and three animals who want to sleep."""
+    # Minecraft's own walking speeds: a player 4.317 blocks/s, a wolf 3.4,
+    # a sheep 2.0, a chicken 1.7.  Nobody in this film moves faster.
+    bo = Body("bo", -0.60, 0, 1.60, yaw=math.radians(0))
+    nan = Body("nan", -1.60, 0, -7.40, yaw=math.radians(0))
+    wick = Body("wick", 0.60, 0, -6.20, yaw=math.radians(0))
+    wooly = Body("wooly", 2.60, 0, 3.40, yaw=math.radians(270))
+    pip = Body("pip", 1.20, 0, 0.20, yaw=math.radians(245))
+    bale = Body("bale", -4.60, 0, 0.30)
+    plank = Body("plank", 6.90, 0, 2.60)
+    bodies = [bo, nan, wick, wooly, pip, bale, plank]
 
     ev = [
-        # ---------------------------------------------------------- 1. the creep
-        (0.0,  lambda: wick.walk_to(-1.30, -2.55, 0.55)),
-        (5.90, lambda: (wick.stop(), wick.face(196), setattr(wick, "state", 0))),
-        # ---------------------------------------------------------- 2. the hole
-        (11.40, lambda: wick.walk_to(-1.90, 0.85, 1.35)),
-        (13.10, lambda: wick.walk_to(0.35, 1.05, 1.10)),
-        (13.90, lambda: (wick.stop(), wick.face(0), setattr(wick, "state", 4))),
-        (15.40, lambda: (wick.walk_to(0.40, -0.62, 1.1), wick.face(180))),
-        (17.00, lambda: wick.face(194)),
-        (25.40, lambda: (wick.jump(0.0, 8.80, 2.10), wick.face(180))),
-        # -------------------------------------------------------- 3. the anvil
-        (26.60, lambda: wick.walk_to(-3.60, 0.40, 1.9)),
-        (28.90, lambda: (wick.stop(), wick.face(45), setattr(wick, "state", 4))),
-        (29.58, lambda: (wick.lie(), wick.face(45))),
-        (29.62, lambda: setattr(anvil, "held", False)),
-        # --------------------------------------------------------- 4. the hay
-        (33.60, lambda: wick.getup()),
-        (33.90, lambda: wick.walk_to(-1.90, 0.65, 1.7)),
-        (36.60, lambda: (wick.stop(), wick.face(0), setattr(wick, "state", 5))),
-        (38.40, lambda: (setattr(bale, "free", True), setattr(bale, "vz", 1.70),
-                         setattr(bale, "vx", 0.0))),
-        (40.15, lambda: (wick.jump(5.10, 2.90, 0.60),
-                         setattr(wick, "spin", -4.5), wick.face(10))),
-        (40.60, lambda: (setattr(wick, "spin", 0.0), wick.lie(), wick.face(0))),
-        # -------------------------------------------------------- 5. the pulley
-        (44.00, lambda: wick.getup()),
-        (44.50, lambda: wick.walk_to(-3.60, 0.40, 1.7)),
-        (47.00, lambda: (wick.stop(), wick.face(45), setattr(wick, "state", 5),
-                         anvil.hold(PULLEY["x"] + 0.05, ANVIL_HIGH_Y, PULLEY["z"]))),
-        (52.00, lambda: setattr(wick, "state", 4)),
-        (57.50, lambda: setattr(anvil, "held", False)),
-        (58.10, lambda: (wick.lie(), wick.face(45))),
-        # ------------------------------------------------------------ wooly
-        (18.00, lambda: wooly.walk_to(2.60, 1.20, 1.7)),
-        (19.60, lambda: wooly.walk_to(2.30, -1.20, 1.7)),
-        (21.30, lambda: (wooly.stop(), wooly.face(250), setattr(wooly, "state", 0))),
-        (23.20, lambda: wooly.walk_to(3.10, 2.60, 1.4)),
-        (25.30, lambda: (wooly.stop(), wooly.face(255), setattr(wooly, "state", 6))),
-        (33.30, lambda: (setattr(wooly, "state", 0), wooly.walk_to(2.90, 3.10, 1.2))),
-        (35.20, lambda: (wooly.stop(), wooly.face(210), setattr(wooly, "state", 6))),
-        (42.70, lambda: (setattr(wooly, "state", 0), wooly.walk_to(2.30, 0.60, 1.3))),
-        (44.80, lambda: (wooly.stop(), wooly.face(250), setattr(wooly, "state", 6))),
-        (53.50, lambda: (setattr(wooly, "state", 0), wooly.walk_to(1.20, 1.30, 1.1))),
-        (55.00, lambda: wooly.walk_to(0.10, 0.60, 1.0)),
-        (56.50, lambda: (wooly.stop(), wooly.face(300))),
-        (60.50, lambda: (wooly.walk_to(0.60, 2.20, 1.0), setattr(wooly, "state", 6))),
-        # ------------------------------------------------------------- pip
-        (0.0,  lambda: setattr(pip, "state", 0)),
-        (12.0, lambda: (pip.face(-120), setattr(pip, "state", 6))),
-        (26.0, lambda: (pip.face(-60), setattr(pip, "state", 0))),
+        # ------------------------------------------------------- 1. the post
+        (0.00, lambda: wick.walk_to(0.30, -1.60, 1.05)),
+        (0.00, lambda: (wooly.walk_to(1.90, 3.60, 0.7), setattr(wooly, "state", 6))),
+        (0.00, lambda: (setattr(pip, "state", 6), setattr(bo, "state", 0))),
+        # --------------------------------------------------- 2. face to face
+        (5.60, lambda: (wick.stop(), wick.walk_to(0.30, -1.90, 0.8))),
+        (6.10, lambda: (bo.walk_to(-0.90, -0.40, 2.4), bo.face(0))),
+        (7.80, lambda: (bo.stop(), wick.face(180), setattr(bo, "state", 4))),
+        (9.00, lambda: (bo.walk_to(-0.60, 1.40, 2.6), wick.walk_to(0.10, -2.60, 1.0))),
+        # ------------------------------------------------------ 3. the bale
+        (11.60, lambda: (bo.stop(), bo.walk_to(-4.30, 1.75, 3.4))),
+        (13.90, lambda: (bo.stop(), bo.face(0), setattr(bo, "state", 5))),
+        (14.90, lambda: (setattr(bale, "free", True), setattr(bale, "vz", -1.35))),
+        (15.90, lambda: (setattr(bo, "vz", -0.9), setattr(bo, "on_ground", False),
+                         setattr(bo, "state", 2), bo.face(0))),
+        (16.20, lambda: bo.lie()),
+        (18.80, lambda: bo.getup()),
+        # ----------------------------------------------------- 4. the plank
+        (19.10, lambda: bo.walk_to(6.90, 1.70, 3.0)),
+        (21.40, lambda: (bo.stop(), bo.face(180), setattr(bo, "state", 5))),
+        (22.40, lambda: bo.lie()),
+        (25.00, lambda: (bo.getup(), bo.face(180))),
+        (25.60, lambda: bo.walk_to(1.90, 1.40, 3.0)),
+        (27.00, lambda: (bo.stop(), bo.face(0))),
+        # ----------------------------------------------------- 5. the chicken
+        (28.20, lambda: pip.walk_to(2.95, 0.45, 1.7)),
+        (31.00, lambda: (pip.stop(), pip.face(0), setattr(pip, "state", 6))),
+        # ------------------------------------------------------- 6. the wolf
+        (32.60, lambda: (wick.walk_to(-3.10, 1.10, 2.2), wick.face(0))),
+        (34.40, lambda: wick.walk_to(-3.50, 3.30, 1.8)),
+        (36.40, lambda: (wick.stop(), wick.lie(), wick.face(90))),
+        (37.20, lambda: (bo.stop(), bo.face(90), setattr(bo, "state", 4))),
+        (39.60, lambda: (bo.face(-20), setattr(bo, "state", 5))),
+        (41.40, lambda: (bo.face(10), setattr(bo, "state", 0))),
+        # ------------------------------------------------------ 7. the sheep
+        (43.20, lambda: (setattr(wooly, "state", 0), wooly.walk_to(-0.90, 4.45, 1.7))),
+        (46.20, lambda: (wooly.stop(), wooly.lie(), wooly.face(270))),
+        # -------------------------------------------------------- 8. he gives in
+        (48.60, lambda: (bo.walk_to(2.30, 3.20, 2.2), setattr(bo, "state", 1))),
+        (51.20, lambda: (bo.stop(), bo.walk_to(2.30, 4.35, 1.4))),
+        (52.60, lambda: (bo.stop(), bo.lie(), bo.face(90))),
+        # ------------------------------------------------------- 9. the relief
+        (54.20, lambda: (setattr(nan, "state", 0), nan.walk_to(0.10, 1.40, 3.4))),
+        (60.40, lambda: (nan.stop(), nan.face(0), setattr(nan, "state", 0))),
+        (65.80, lambda: (nan.walk_to(4.90, 3.30, 2.4), setattr(nan, "state", 1))),
+        (68.40, lambda: (nan.stop(), nan.walk_to(5.00, 4.30, 1.4))),
+        (70.20, lambda: (nan.stop(), nan.lie(), nan.face(90))),
     ]
     ev.sort(key=lambda e: e[0])
-    return bodies, ev
 
-
-def main():
-    bodies, ev = build()
     frames = {b.name: [] for b in bodies}
-    steps = int(DUR * HZ) + 1
+    steps = int(round(DUR * HZ))
     t = 0.0
     last = -1
     while True:
-        for e in ev:
-            if e[0] <= t + 1e-9:
-                e[1]()
+        while ev and ev[0][0] <= t + 1e-9:
+            e = ev.pop(0)
+            e[1]()
+        e[1]()
         ev = [e for e in ev if e[0] > t + 1e-9]
         for b in bodies:
             b.step(t)
@@ -294,7 +276,11 @@ def main():
     for name, fr in frames.items():
         while len(fr) < steps:
             fr.append(fr[-1])
+    return bodies, frames, steps
 
+
+def main():
+    bodies, frames, steps = build()
     out = ['-- generated by tools/motion.py - every actor obeys gravity',
            'return {',
            '  dur = %.2f,' % DUR,
@@ -308,39 +294,22 @@ def main():
             out.append('      ' + ','.join(flat[i:i + 10]) + ',')
         out.append('    },')
     out += ['  },', '}']
-    with open("luanti/skit/motion.lua", "w") as fh:
-        fh.write("\n".join(out) + "\n")
+    open("luanti/skit/motion.lua", "w").write("\n".join(out) + "\n")
 
     print("[motion] %d frames x %d actors" % (steps, len(bodies)))
     bad = 0
     for b in bodies:
         fr = frames[b.name]
-        ys = [f[1] for f in fr]
         print("  %-6s x %6.2f..%6.2f  z %6.2f..%6.2f  y %5.2f..%5.2f"
               % (b.name, min(f[0] for f in fr), max(f[0] for f in fr),
-                 min(f[2] for f in fr), max(f[2] for f in fr), min(ys), max(ys)))
+                 min(f[2] for f in fr), max(f[2] for f in fr),
+                 min(f[1] for f in fr), max(f[1] for f in fr)))
         for i, f in enumerate(fr):
-            tt = i / HZ
-            b.x, b.z = f[0], f[2]
-            g = ground_level(b, tt)
-            if f[1] < g - 0.08 and not (b.name == "anvil" and f[7] == 0 and tt < 30.4):
+            if f[1] < ground_level(b, i / HZ) - 0.08:
                 bad += 1
                 if bad < 8:
-                    print("  BELOW FLOOR %s t=%.2f y=%.2f floor=%.2f"
-                          % (b.name, tt, f[1], g))
+                    print("  BELOW FLOOR %s t=%.2f y=%.2f" % (b.name, i / HZ, f[1]))
     print("[motion] bodies below their floor: %d" % bad)
-    # a jump may never lift a body further than v^2/2g - report the arcs
-    for e in ("wick",):
-        fr = frames[e]
-        air = [i / HZ for i, f in enumerate(fr) if f[7] == 2]
-        if air:
-            runs, start = [], air[0]
-            for a, b_ in zip(air, air[1:]):
-                if b_ - a > 0.1:
-                    runs.append((start, a))
-                    start = b_
-            runs.append((start, air[-1]))
-            print("  %s airborne: %s" % (e, ", ".join("%.1f-%.1f" % r for r in runs)))
     print("[motion] wrote luanti/skit/motion.lua")
     return 0 if bad == 0 else 1
 

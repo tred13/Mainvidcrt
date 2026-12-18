@@ -2,33 +2,70 @@
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
-WrapStyle: 2
+WrapStyle: 0
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Say,DejaVu Sans,54,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,90,90,300,1
-Style: Who,DejaVu Sans,38,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,90,90,360,1
+Style: Say,Comic Neue,74,&H00FFFFFF,&H00FFFFFF,&H00101820,&H78000000,-1,0,0,0,100,100,1,0,1,5,3,2,80,80,330,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:06.00,0:00:10.23,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
-Dialogue: 1,0:00:06.00,0:00:10.23,Say,,0,0,0,,Tonight, I eat sheep. It is not complicated.
-Dialogue: 0,0:00:21.10,0:00:23.41,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
-Dialogue: 1,0:00:21.10,0:00:23.41,Say,,0,0,0,,You are in the hole.
-Dialogue: 0,0:00:23.50,0:00:26.86,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
-Dialogue: 1,0:00:23.50,0:00:26.86,Say,,0,0,0,,I am aware I am in the hole.
-Dialogue: 0,0:00:27.30,0:00:30.08,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
-Dialogue: 1,0:00:27.30,0:00:30.08,Say,,0,0,0,,New plan. I bite the rope.
-Dialogue: 0,0:00:30.90,0:00:32.35,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
-Dialogue: 1,0:00:30.90,0:00:32.35,Say,,0,0,0,,Physics.
-Dialogue: 0,0:00:34.80,0:00:38.22,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
-Dialogue: 1,0:00:34.80,0:00:38.22,Say,,0,0,0,,I push. It rolls. I win.
-Dialogue: 0,0:00:38.50,0:00:40.21,Who,,0,0,0,,{\c&H00D9E8FF&}WICK
-Dialogue: 1,0:00:38.50,0:00:40.21,Say,,0,0,0,,Why is it coming back?
-Dialogue: 0,0:00:43.50,0:00:45.16,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
-Dialogue: 1,0:00:43.50,0:00:45.16,Say,,0,0,0,,It bounced.
-Dialogue: 0,0:00:55.30,0:00:57.14,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
-Dialogue: 1,0:00:55.30,0:00:57.14,Say,,0,0,0,,That is my anvil.
-Dialogue: 0,0:01:00.90,0:01:03.21,Who,,0,0,0,,{\c&H00F4F4F4&}WOOLY
-Dialogue: 1,0:01:00.90,0:01:03.21,Say,,0,0,0,,Same time tomorrow?
+Dialogue: 0,0:00:02.54,0:00:03.27,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Gate
+Dialogue: 0,0:00:03.27,0:00:04.43,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Gate report,
+Dialogue: 0,0:00:04.43,0:00:05.01,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Gate report, Bo.
+Dialogue: 0,0:00:05.24,0:00:06.20,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}Nothing
+Dialogue: 0,0:00:06.20,0:00:06.68,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}Nothing out
+Dialogue: 0,0:00:06.68,0:00:07.40,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}Nothing out here.
+Dialogue: 0,0:00:07.40,0:00:08.36,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}Nothing out here. Nothing
+Dialogue: 0,0:00:08.36,0:00:08.72,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}Nothing out here. Nothing at
+Dialogue: 0,0:00:08.72,0:00:09.32,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}Nothing out here. Nothing at all.
+Dialogue: 0,0:00:12.54,0:00:12.98,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}The
+Dialogue: 0,0:00:12.98,0:00:13.53,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}The bale
+Dialogue: 0,0:00:13.53,0:00:14.20,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}The bale seals
+Dialogue: 0,0:00:14.20,0:00:14.64,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}The bale seals the
+Dialogue: 0,0:00:14.64,0:00:15.19,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}The bale seals the gap.
+Dialogue: 0,0:00:15.19,0:00:16.07,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}The bale seals the gap. Problem
+Dialogue: 0,0:00:16.07,0:00:16.95,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}The bale seals the gap. Problem solved.
+Dialogue: 0,0:00:17.24,0:00:18.13,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}No.
+Dialogue: 0,0:00:18.13,0:00:18.79,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}No. No
+Dialogue: 0,0:00:18.79,0:00:19.46,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}No. No no
+Dialogue: 0,0:00:19.46,0:00:20.12,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}No. No no no
+Dialogue: 0,0:00:20.12,0:00:21.01,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}No. No no no no.
+Dialogue: 0,0:00:24.14,0:00:24.85,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo?
+Dialogue: 0,0:00:24.85,0:00:25.57,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo? Was
+Dialogue: 0,0:00:25.57,0:00:26.46,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo? Was that
+Dialogue: 0,0:00:26.46,0:00:27.35,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo? Was that you?
+Dialogue: 0,0:00:27.74,0:00:28.32,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}That
+Dialogue: 0,0:00:28.32,0:00:28.78,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}That was
+Dialogue: 0,0:00:28.78,0:00:29.24,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}That was the
+Dialogue: 0,0:00:29.24,0:00:30.04,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}That was the plank.
+Dialogue: 0,0:00:37.94,0:00:38.41,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo.
+Dialogue: 0,0:00:38.41,0:00:39.10,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo. There
+Dialogue: 0,0:00:39.10,0:00:39.45,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo. There is
+Dialogue: 0,0:00:39.45,0:00:39.68,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo. There is a
+Dialogue: 0,0:00:39.68,0:00:40.27,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo. There is a wolf
+Dialogue: 0,0:00:40.27,0:00:40.61,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo. There is a wolf in
+Dialogue: 0,0:00:40.61,0:00:41.20,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo. There is a wolf in your
+Dialogue: 0,0:00:41.20,0:00:41.78,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Bo. There is a wolf in your hay.
+Dialogue: 0,0:00:42.14,0:00:42.31,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I
+Dialogue: 0,0:00:42.31,0:00:42.56,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I am
+Dialogue: 0,0:00:42.56,0:00:43.07,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I am aware
+Dialogue: 0,0:00:43.07,0:00:43.58,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I am aware there
+Dialogue: 0,0:00:43.58,0:00:43.83,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I am aware there is
+Dialogue: 0,0:00:43.83,0:00:44.00,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I am aware there is a
+Dialogue: 0,0:00:44.00,0:00:44.42,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I am aware there is a wolf
+Dialogue: 0,0:00:44.42,0:00:44.68,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I am aware there is a wolf in
+Dialogue: 0,0:00:44.68,0:00:44.93,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I am aware there is a wolf in my
+Dialogue: 0,0:00:44.93,0:00:45.35,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}I am aware there is a wolf in my hay.
+Dialogue: 0,0:01:01.14,0:01:01.69,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}You
+Dialogue: 0,0:01:01.69,0:01:02.25,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}You had
+Dialogue: 0,0:01:02.25,0:01:02.80,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}You had one
+Dialogue: 0,0:01:02.80,0:01:03.49,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}You had one job.
+Dialogue: 0,0:01:04.14,0:01:04.49,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}It
+Dialogue: 0,0:01:04.49,0:01:04.84,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}It is
+Dialogue: 0,0:01:04.84,0:01:05.43,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}It is warm
+Dialogue: 0,0:01:05.43,0:01:05.79,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}It is warm in
+Dialogue: 0,0:01:05.79,0:01:06.49,Say,,0,0,0,,{\c&H00FFFFFF&\fad(90,0)}It is warm in here.
+Dialogue: 0,0:01:10.94,0:01:11.93,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Move
+Dialogue: 0,0:01:11.93,0:01:13.12,Say,,0,0,0,,{\c&H00C8F0C8&\fad(90,0)}Move over.

@@ -1,4 +1,4 @@
-name: film · dinner, eventually
+name: film · night shift
 
 on:
   push:
@@ -45,10 +45,10 @@ jobs:
           cast = open("luanti/skit/cast.lua").read()
           ids = re.findall(r'id = "(\w+)"', cast)
           print("cast:", ids)
-          assert len(ids) == 7, "expected seven casts"
+          assert len(ids) == 9, "expected nine casts"
           lines = re.findall(r'who = "(\w+)"', open("luanti/skit/lines.lua").read())
           print("dialogue:", lines)
-          assert len(lines) == 10, "expected ten recorded lines"
+          assert len(lines) == 11, "expected eleven recorded lines"
           for cid in ids:
               d = open("luanti/skit/models/%s.obj" % cid).read().splitlines()
               v = sum(l.startswith("v ") for l in d)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shoot DINNER, EVENTUALLY: a 75 s vertical comedy inside Luanti +
+# Shoot NIGHT SHIFT: a 75 s vertical comedy inside Luanti +
 # VoxeLibre, with recorded dialogue, then grade, subtitles and score it with
 # ffmpeg.  Every image and every sound is generated from code.
 set -u
@@ -13,7 +13,7 @@ WORLD="$SHARE/worlds/skit"
 GAME="$SHARE/games/voxelibre"
 VL_URL="${VL_URL:-https://cdn.content.luanti.org/uploads/3e11bd7181.zip}"
 
-W=810 H=1440 FPS=30
+W=1080 H=1920 FPS=30     # capture at the final size: no upscale, no softening
 DUR=75.0                 # length of the film
 TAKE=77.5                # we record a little past the end
 FW=1080 FH=1920
@@ -123,7 +123,7 @@ echo "[film] capture starts ${SHIFT}s after T0 - dialogue and subtitles will be 
 
 echo "[film] recording ${TAKE}s"
 ffmpeg -hide_banner -loglevel error -y \
-  -f x11grab -video_size ${W}x${H} -framerate $FPS -i :99 \
+  -f x11grab -video_size ${W}x${H} -framerate $FPS -draw_mouse 0 -i :99 \
   -t $TAKE -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p \
   "$OUT/take_raw.mp4"
 REC=$?
@@ -196,16 +196,16 @@ echo "[film] cutting the film to ${LEN}s"
 # ---- grade: 9:16 at 1080x1920, English dialogue burned in, voices + score
 ffmpeg -hide_banner -loglevel error -y \
   -i "$OUT/take_raw.mp4" -i "$OUT/voice.wav" -i "$OUT/bed.wav" \
-  -filter_complex "[0:v]scale=${FW}:${FH}:flags=lanczos,setsar=1,\
-subtitles=$ROOT/film/subs.ass[v];\
+  -filter_complex "[0:v]setsar=1,format=yuv420p,\
+subtitles=$ROOT/film/subs.ass:fontsdir=$ROOT/film/fonts[v];\
 [2:a]volume=0.32[b];\
 [1:a][b]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]" \
   -map "[v]" -map "[a]" -t "$LEN" -r 30 \
-  -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
+  -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -tune animation \
   -c:a aac -b:a 160k -movflags +faststart \
-  "$FILM/dinner-eventually_1080x1920.mp4" || { echo "::error::encode failed"; exit 7; }
+  "$FILM/night-shift_1080x1920.mp4" || { echo "::error::encode failed"; exit 7; }
 
-DUR_OUT="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$FILM/dinner-eventually_1080x1920.mp4")"
+DUR_OUT="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$FILM/night-shift_1080x1920.mp4")"
 echo "[film] finished film: ${DUR_OUT}s"
 if awk -v d="$DUR_OUT" 'BEGIN{exit !(d < 70)}'; then
   echo "::error::the film is shorter than a minute (${DUR_OUT}s)"
@@ -213,16 +213,16 @@ if awk -v d="$DUR_OUT" 'BEGIN{exit !(d < 70)}'; then
 fi
 
 for t in 2 7 14 22 27 30 36 41 50 56 60 64; do
-  ffmpeg -hide_banner -loglevel error -y -ss "$t" -i "$FILM/dinner-eventually_1080x1920.mp4" \
+  ffmpeg -hide_banner -loglevel error -y -ss "$t" -i "$FILM/night-shift_1080x1920.mp4" \
          -frames:v 1 "$FILM/stills/take_${t}.png" || true
 done
-ffmpeg -hide_banner -loglevel error -y -i "$FILM/dinner-eventually_1080x1920.mp4" \
+ffmpeg -hide_banner -loglevel error -y -i "$FILM/night-shift_1080x1920.mp4" \
        -vf "fps=0.16,scale=300:-1,tile=4x3" -frames:v 1 "$FILM/sheet.png" || true
-ffmpeg -hide_banner -loglevel error -y -ss 60 -i "$FILM/dinner-eventually_1080x1920.mp4" \
+ffmpeg -hide_banner -loglevel error -y -ss 60 -i "$FILM/night-shift_1080x1920.mp4" \
        -frames:v 1 "$FILM/poster.png" || true
-ffmpeg -hide_banner -loglevel error -y -i "$FILM/dinner-eventually_1080x1920.mp4" \
+ffmpeg -hide_banner -loglevel error -y -i "$FILM/night-shift_1080x1920.mp4" \
        -vf "fps=8,scale=360:-1:flags=neighbor,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse" \
-       "$FILM/dinner-eventually.gif" || true
+       "$FILM/night-shift.gif" || true
 
 # ---- keep everything that made the film, next to the film
 cp -f "$ROOT/film/subs.ass" "$FILM/" 2>/dev/null || true
@@ -234,9 +234,9 @@ cp -f "$ROOT/luanti/skit/lines.lua" "$FILM/" 2>/dev/null || true
 cp -f "$ROOT"/film/vo/*.wav "$FILM/" 2>/dev/null || true
 cp -f "$OUT/voice.wav" "$OUT/bed.wav" "$FILM/" 2>/dev/null || true
 cp -f "$OUT/stdout.log" "$FILM/engine.log" 2>/dev/null || true
-cp -f "$OUT/take_raw.mp4" "$FILM/take_raw_810x1440.mp4" 2>/dev/null || true
+cp -f "$OUT/take_raw.mp4" "$FILM/take_raw_1080x1920.mp4" 2>/dev/null || true
 cat > "$FILM/README.txt" <<TXT
-DINNER, EVENTUALLY
+NIGHT SHIFT
 vertical short, 75 s, 1080x1920, 30 fps, English dialogue
 
 A wolf explains how he is going to eat a sheep.  He digs a hole and falls in.
@@ -271,4 +271,4 @@ echo "[film] recorder exit: $REC"
 grep -a "\[skit\]" "$OUT/minetest.log" | tail -40 || true
 ls -l "$FILM"
 ffprobe -v error -show_entries format=duration,size -of default=nw=1 \
-        "$FILM/dinner-eventually_1080x1920.mp4" || true
+        "$FILM/night-shift_1080x1920.mp4" || true

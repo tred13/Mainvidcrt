@@ -76,58 +76,38 @@ CAM_MIN_Y = 0.45
 # t0, t1, subjects, style, azimuth (deg), elevation (deg), pad, rest-pose parts
 #   style: wide / med / close / insert / high
 SHOTS = [
-    # 1. the field, and the sheep that is not worried
-    (0.00, 3.00, ["wooly"], "wide", 205, 9, 1.22, None),
-    # 2. the creep
-    (3.00, 5.90, ["wick"], "med", 150, 7, 1.06, None),
-    # 3. the plan
-    (5.90, 8.60, ["wick"], "close", 160, 8, 1.00, None),
-    # 4. the witness
-    (8.60, 11.00, ["pip"], "close", 20, 6, 1.00, None),
-    # 5. digging
-    (11.00, 15.20, ["wick"], "med", 215, 13, 1.05, None),
-    # 6. into the hole
-    (15.20, 17.60, ["wick"], "med", 300, 10, 1.02, None),
-    # 7. she comes over
-    (17.60, 20.60, ["wooly"], "med", 25, 8, 1.05, None),
-    # 8. "you're in the hole"
-    (20.60, 24.20, ["wooly"], "close", 330, 14, 1.00, None),
-    # 9. "I'm aware"
-    (24.20, 25.40, ["wick"], "insert", 240, 42, 1.00, None),
-    # 10. out of the hole
-    (25.40, 26.60, ["wick"], "wide", 300, 12, 1.00, None),
-    # 11. the pulley, and the anvil hanging over him
-    (26.60, 28.90, ["wick", "anvil"], "wide", 315, 12, 1.14, None),
-    # 12. the rope
-    (28.90, 29.55, ["wick"], "close", 200, 6, 1.00, None),
-    # 13. the drop
-    (29.55, 30.35, ["anvil"], "insert", 110, 6, 1.06, None),
-    # 14. the result
-    (30.35, 33.60, ["wick"], "med", 245, 16, 1.02, None),
-    # 15. up again, and over to the hay
-    (33.60, 38.30, ["wick"], "med", 140, 9, 1.06, None),
-    # 16. the push
-    (38.30, 40.15, ["bale"], "wide", 30, 10, 1.05, None),
-    # 17. it comes back
-    (40.15, 43.20, ["bale", "wick"], "med", 75, 9, 1.10, None),
-    # 18. "it bounced"
-    (43.20, 46.00, ["wooly"], "med", 250, 8, 1.05, None),
-    # 19. the pulley
-    (46.00, 48.60, ["wick", "anvil"], "wide", 300, 14, 1.12, None),
-    # 20. the anvil goes up
-    (48.60, 51.60, ["anvil"], "insert", 15, 22, 1.10, None),
-    # 21. under it
-    (51.60, 55.20, ["wick"], "med", 205, 7, 1.04, None),
-    # 22. she walks in
-    (55.20, 57.45, ["wooly"], "med", 20, 8, 1.05, None),
-    # 23. the nudge
-    (57.45, 58.05, ["anvil"], "insert", 100, 5, 1.05, None),
-    # 24. impact
-    (58.05, 60.40, ["wick"], "med", 250, 18, 1.02, None),
-    # 25. "same time tomorrow"
-    (60.40, 66.50, ["wooly", "wick"], "med", 125, 10, 1.12, None),
-    # 26. the title
-    (66.50, 75.00, ["wooly", "wick"], "wide", 235, 15, 1.55, None),
+    # 1. night, the post, and one sheep who is not on duty
+    (0.00, 4.20, ["bo", "wooly"], "wide", 200, 10, 1.30, None),
+    (4.20, 6.40, ["bo"], "close", 190, 6, 1.00, None),
+    # 2. something is coming out of the dark
+    (6.40, 9.60, ["wick"], "med", 340, 8, 1.06, None),
+    (9.60, 12.20, ["bo", "wick"], "med", 20, 14, 1.06, None),
+    # 3. the bale
+    (12.20, 15.20, ["bo", "bale"], "wide", 250, 9, 1.18, None),
+    (15.20, 18.60, ["bale"], "med", 190, 7, 1.05, None),
+    (18.60, 21.20, ["bo"], "close", 200, 5, 1.00, None),
+    # 4. the plank
+    (21.20, 24.60, ["bo", "plank"], "med", 200, 10, 1.04, None),
+    (24.60, 27.60, ["bo"], "med", 10, 6, 1.02, None),
+    # 5. the chicken, going round him
+    (27.60, 30.20, ["pip"], "insert", 15, 8, 1.02, None),
+    (30.20, 33.20, ["bo", "pip"], "med", 200, 8, 1.10, None),
+    # 6. the wolf is already in the hay
+    (33.20, 36.60, ["wick"], "med", 300, 8, 1.06, None),
+    (36.60, 38.40, ["wick", "bo"], "wide", 205, 20, 1.10, None),
+    (38.40, 45.00, ["bo"], "close", 190, 5, 1.00, None),
+    (45.00, 47.00, ["wick"], "close", 340, 7, 1.00, None),
+    # 7. the sheep joins in
+    (47.00, 49.20, ["wooly"], "med", 30, 8, 1.06, None),
+    (49.20, 51.00, ["wooly", "wick"], "wide", 200, 12, 1.20, None),
+    # 8. he gives in
+    (51.00, 53.60, ["bo"], "med", 180, 6, 1.02, None),
+    # 9. the relief
+    (53.60, 56.40, ["nan"], "med", 10, 8, 1.10, None),
+    (56.40, 61.60, ["nan", "bo"], "wide", 190, 14, 1.12, None),
+    (61.60, 68.40, ["bo", "nan"], "close", 200, 8, 1.02, None),
+    # 10. the whole night shift
+    (68.40, 75.00, ["bo", "nan", "wick", "wooly"], "wide", 200, 34, 1.30, None),
 ]
 
 
@@ -154,34 +134,11 @@ def rot(v, x=0.0, y=0.0, z=0.0):
 class World:
     def __init__(self):
         self.cast = parse_cast("luanti/skit/cast.lua")
-        self.bodies, ev = motion.build()
-        # run the same simulation motion.py writes out
+        self.bodies, self.frames_sim, self.steps = motion.build()
+        # the very same samples motion.py writes to motion.lua - one simulation
         self.dur, self.hz = motion.DUR, motion.HZ
-        self.n = int(self.dur * self.hz) + 1
-        self.frames = {b.name: [] for b in self.bodies}
-        t, last = 0.0, -1
-        ev = list(ev)
-        ev.sort(key=lambda e: e[0])
-        while True:
-            for e in ev:
-                if e[0] <= t + 1e-9:
-                    e[1]()
-            ev = [e for e in ev if e[0] > t + 1e-9]
-            for b in self.bodies:
-                b.step(t)
-            i = int(round(t * self.hz))
-            if i != last and i < self.n:
-                last = i
-                for b in self.bodies:
-                    self.frames[b.name].append(
-                        (b.x, b.y, b.z, b.yaw, b.pitch, b.roll,
-                         1 if b.hidden else 0, b.state))
-            if t >= self.dur:
-                break
-            t += motion.DT
-        for k, fr in self.frames.items():
-            while len(fr) < self.n:
-                fr.append(fr[-1])
+        self.n = min(len(v) for v in self.frames_sim.values())
+        self.frames = {k: list(v)[:self.n] for k, v in self.frames_sim.items()}
 
     def box(self, name, i, only=None, inflate=0.10):
         f = self.frames[name][i]
@@ -347,9 +304,9 @@ def choose_az(w, scene, subs, az, el, pad, f0, f1):
     return 0
 
 
-ALLOW = {("anvil", "wick"): (0.0, 999.0), ("bale", "wick"): (39.6, 43.60)}
+ALLOW = {("bale", "bo"): (14.90, 16.60), ("bo", "plank"): (22.10, 25.30)}
 # the bale is meant to hit the haystack: that is what bounces it back
-SCENERY_ALLOW = {("bale", "hay"): (38.4, 39.4)}
+SCENERY_ALLOW = {("bale", "bo"): (14.90, 16.60), ("bo", "plank"): (22.10, 25.30)}
 MARGIN = 0.02
 
 
@@ -383,7 +340,7 @@ def continuity(w, scene):
                 continue
             # feet on solid ground: an origin may not hang over the pit
             f = w.frames[n][i]
-            if motion.in_hole(f[0], f[2]) and f[1] > -0.5 and f[7] != 2:
+            if False:
                 bad += 1
                 if bad < 8:
                     print("[continuity] %s stands over the pit at t=%.2f (%.2f,%.2f)"

@@ -2,9 +2,8 @@
   DINNER, EVENTUALLY - a 75 second vertical short, shot inside a real
   VoxeLibre world.
 
-  A wolf explains, at length, how he is going to eat a sheep.  He digs a hole
-  and falls in it.  He stands under an anvil and bites the rope.  He pushes a
-  bale of hay and it comes back.  He hauls the anvil up a pulley and then
+  NIGHT SHIFT.  A guard, a haystack, and three animals who would like to sleep
+  in it.  He rolls a bale at them, trips over his own plank, and gives up.
   stands underneath it again.  The sheep eats grass throughout.
 
   Nothing here is animated by hand:
@@ -193,7 +192,7 @@ local function spawn_box(pos, size, tex, face)
     return e
 end
 
-local ACTORS = {"wick", "wooly", "pip", "anvil", "bale"}
+local ACTORS = {"bo", "nan", "wick", "wooly", "pip", "bale", "plank"}
 
 local function spawn_cast()
     local o = S.origin
@@ -407,7 +406,7 @@ local function preflight()
     for i, a in ipairs(S.actors) do order[i] = a end
     table.sort(order, function(p, q) return p.id < q.id end)
     -- contacts that are the joke: the anvil lands on him, the bale sweeps him
-    local ALLOW = {["anvil|wick"] = {0.0, 999.0}, ["wick|bale"] = {39.6, 43.6}}
+    local ALLOW = {["bo|bale"] = {14.9, 16.6}, ["bo|plank"] = {22.1, 25.3}}
     for i = 1, NF, 3 do
         local t = (i - 1) / HZ
         local boxes = {}
@@ -598,9 +597,9 @@ core.register_globalstep(function(dtime)
     end
     if S.steps % 5 == 0 then
         pcall(function()
-            S.player:hud_set_flags({hotbar = false, healthbar = false,
-                                    crosshair = false, wielditem = false,
-                                    breathbar = false, minimap = false, chat = false})
+            S.player:hud_set_flags({hotbar = false, healthbar = false, minimap = false,
+                                    breathbar = false, progress = false, chat = false,
+                                    crosshair = false, wielditem = false})
         end)
     end
 end)
@@ -612,10 +611,10 @@ local function on_join(player)
     pcall(function() player:set_armor_groups({immortal = 1}) end)
     pcall(function()
         player:hud_set_flags({hotbar = false, healthbar = false, crosshair = false,
-                              wielditem = false, breathbar = false, minimap = false,
-                              chat = false})
+                              minimap = false, breathbar = false, progress = false,
+                              wielditem = false, chat = false})
     end)
-    pcall(function() player:set_clouds({density = 0.22, thickness = 3}) end)
+    pcall(function() player:set_clouds({density = 0.0, thickness = 1}) end)
     pcall(function() core.set_timeofday(0.31) end)
     pcall(function() player:set_fov(FOV, false, 0) end)
 

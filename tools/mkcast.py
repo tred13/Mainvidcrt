@@ -61,8 +61,29 @@ MATS = {
     "rope":        (176, 150, 104),
     "wood":        (110, 80, 50),
     "dirt":        (110, 84, 58),
+    # a wolf is grey-white with a red collar; a guard is a person in cloth
+    "fur_white":   (228, 226, 220),
+    "fur_grey":    (172, 172, 168),
+    "collar":      (178, 48, 44),
+    "collar_dk":   (128, 34, 32),
+    "skin":        (206, 164, 126),
+    "skin_dk":     (170, 130, 96),
+    "hair_brown":  (64, 48, 34),
+    "hair_gold":   (198, 160, 92),
+    "tunic_blue":  (56, 96, 146),
+    "tunic_blue_d": (36, 66, 106),
+    "tunic_green": (86, 122, 76),
+    "tunic_green_d": (56, 86, 52),
+    "leather":     (112, 78, 46),
+    "trouser":     (72, 64, 58),
+    "boot":        (54, 46, 42),
+    "cap":         (44, 56, 70),
+    "cap_dk":      (28, 36, 46),
+    "eye_white":   (246, 246, 242),
+    "pupil":       (34, 30, 28),
+    "mouth":       (122, 72, 66),
 }
-FACES = {"face_wick", "face_wooly", "face_pip"}
+FACES = {"face_wick", "face_wooly", "face_pip", "face_bo", "face_nan"}
 CELL = 16
 
 
@@ -71,40 +92,74 @@ def bx(name, joint, mat, a, b, face=None):
 
 
 # ---------------------------------------------------------------  WICK, wolf
+# The vanilla wolf, in its own proportions: short legs, a long low body, a big
+# blocky head with a small muzzle, upright ears and the red collar.  Total
+# height 20.5 px (1.28 blocks), and no fangs - a dog, not a monster.
 WICK = dict(scale=1.0, joints={
-    "body": (0, 16, 0), "neck": (0, 19, -9), "head": (0, 21, -16),
-    "jaw": (0, 18, -28), "tail": (0, 19, 9),
-    "fleg_l": (-2, 12, -7), "fleg_r": (2, 12, -7),
-    "leg_l": (-2, 12, 6), "leg_r": (2, 12, 6),
+    "body": (0, 8, 0), "neck": (0, 10, -7), "head": (0, 14, -12),
+    "jaw": (0, 12, -17), "tail": (0, 9, 7),
+    "fleg_l": (-2, 5, -5), "fleg_r": (2, 5, -5),
+    "leg_l": (-2, 5, 5), "leg_r": (2, 5, 5),
 }, boxes=[
-    bx("torso", "body", "fur", (-3.6, 12, -9), (3.6, 21, 9)),
-    bx("belly", "body", "fur_light", (-3.0, 11, -8), (3.0, 15, 9)),
-    bx("haunch", "body", "fur_dark", (-4.0, 12, 4), (4.0, 19, 9)),
-    bx("ruff", "body", "fur_light", (-3.8, 17, -10), (3.8, 22, -5)),
-    bx("neck", "neck", "fur", (-3.2, 17, -18), (3.2, 24, -8)),
-    bx("head", "head", "fur", (-3.6, 18, -26), (3.6, 25, -15), "face_wick"),
-    bx("muzzle", "head", "fur_light", (-2.2, 17.6, -31), (2.2, 22, -25)),
-    bx("nose", "head", "nose", (-1.2, 20, -32), (1.2, 21.6, -30.4)),
-    bx("ear_l", "head", "fur_dark", (-3.4, 24.4, -21), (-1.6, 29, -18.6)),
-    bx("ear_r", "head", "fur_dark", (1.6, 24.4, -21), (3.4, 29, -18.6)),
-    bx("ear_in_l", "head", "fur_light", (-3.0, 25, -21.6), (-2.0, 28, -20)),
-    bx("ear_in_r", "head", "fur_light", (2.0, 25, -21.6), (3.0, 28, -20)),
-    bx("brow_l", "head", "fur_dark", (-3.4, 23.2, -26.4), (-1.2, 24.4, -24)),
-    bx("brow_r", "head", "fur_dark", (1.2, 23.2, -26.4), (3.4, 24.4, -24)),
-    bx("jaw", "jaw", "fur_light", (-1.9, 15.8, -30.4), (1.9, 17.8, -25)),
-    bx("fang_l", "head", "tooth", (-1.5, 16.4, -29.4), (-0.9, 18.4, -28.2)),
-    bx("fang_r", "head", "tooth", (0.9, 16.4, -29.4), (1.5, 18.4, -28.2)),
-    bx("tail", "tail", "fur", (-1.6, 14, 9), (1.6, 21, 19)),
-    bx("tail_tip", "tail", "fur_light", (-1.3, 17, 19), (1.3, 23, 21)),
-    bx("fleg_l", "fleg_l", "fur", (-3.4, 4, -9), (-0.8, 13, -5)),
-    bx("fpaw_l", "fleg_l", "fur_dark", (-3.6, 0, -10.6), (-0.6, 4.4, -4.4)),
-    bx("fleg_r", "fleg_r", "fur", (0.8, 4, -9), (3.4, 13, -5)),
-    bx("fpaw_r", "fleg_r", "fur_dark", (0.6, 0, -10.6), (3.6, 4.4, -4.4)),
-    bx("leg_l", "leg_l", "fur", (-3.4, 3, 4), (-0.8, 13, 9)),
-    bx("paw_l", "leg_l", "fur_dark", (-3.6, 0, 3), (-0.6, 3.8, 9.6)),
-    bx("leg_r", "leg_r", "fur", (0.8, 3, 4), (3.4, 13, 9)),
-    bx("paw_r", "leg_r", "fur_dark", (0.6, 0, 3), (3.6, 3.8, 9.6)),
+    bx("torso", "body", "fur_grey", (-4, 5, -7), (4, 11, 7)),
+    bx("belly", "body", "fur_white", (-3.6, 5, -6), (3.6, 7.6, 7)),
+    bx("back", "body", "fur", (-4, 10, -6), (4, 11.6, 6)),
+    bx("collar", "neck", "collar", (-4.6, 10.2, -8.6), (4.6, 13.2, -6.4)),
+    bx("collar_tag", "neck", "collar_dk", (-1.2, 9.2, -8.8), (1.2, 11.4, -7.6)),
+    bx("head", "head", "fur_grey", (-4.5, 11, -15), (4.5, 17, -9), "face_wick"),
+    bx("cheek_l", "head", "fur_white", (-4.5, 11, -15), (-2.6, 14.6, -9.4)),
+    bx("cheek_r", "head", "fur_white", (2.6, 11, -15), (4.5, 14.6, -9.4)),
+    bx("muzzle", "head", "fur_white", (-2, 11.6, -19), (2, 14.6, -15)),
+    bx("nose", "head", "nose", (-1.4, 13.2, -19.8), (1.4, 14.8, -18.6)),
+    bx("ear_l", "head", "fur", (-4.2, 17, -13.4), (-1.4, 20.6, -10.2)),
+    bx("ear_l_in", "head", "fur_white", (-3.7, 17.2, -13), (-2.2, 19.6, -11)),
+    bx("ear_r", "head", "fur", (1.4, 17, -13.4), (4.2, 20.6, -10.2)),
+    bx("ear_r_in", "head", "fur_white", (2.2, 17.2, -13), (3.7, 19.6, -11)),
+    bx("jaw", "jaw", "fur_white", (-1.8, 10.6, -18.6), (1.8, 12.2, -15)),
+    bx("tail", "tail", "fur", (-1.6, 7, 7), (1.6, 12.4, 15)),
+    bx("tail_tip", "tail", "fur_white", (-1.4, 8.4, 15), (1.4, 13.2, 17.4)),
+    bx("fleg_l", "fleg_l", "fur", (-3.6, 0.6, -6.6), (-0.6, 5.6, -2.6)),
+    bx("fpaw_l", "fleg_l", "fur_white", (-3.8, 0, -7), (-0.4, 1.4, -2.2)),
+    bx("fleg_r", "fleg_r", "fur", (0.6, 0.6, -6.6), (3.6, 5.6, -2.6)),
+    bx("fpaw_r", "fleg_r", "fur_white", (0.4, 0, -7), (3.8, 1.4, -2.2)),
+    bx("leg_l", "leg_l", "fur", (-3.6, 0.6, 2.6), (-0.6, 5.6, 6.6)),
+    bx("paw_l", "leg_l", "fur_white", (-3.8, 0, 2.2), (-0.4, 1.4, 7)),
+    bx("leg_r", "leg_r", "fur", (0.6, 0.6, 2.6), (3.6, 5.6, 6.6)),
+    bx("paw_r", "leg_r", "fur_white", (0.4, 0, 2.2), (3.8, 1.4, 7)),
 ])
+
+# -------------------------------------------------------------  BO, the guard
+# The vanilla player rig, exactly: head 8x8x8, body 8x12x4, arms and legs
+# 4x12x4, 32 px from boot sole to the top of the head = 2 blocks.
+def human(tunic, tunic_d, hair, cap, face):
+    return dict(scale=1.0, joints={
+        "body": (0, 12, 0), "head": (0, 24, 0),
+        "arm_l": (-6, 22, 0), "arm_r": (6, 22, 0),
+        "leg_l": (-2, 12, 0), "leg_r": (2, 12, 0),
+    }, boxes=[
+        bx("torso", "body", tunic, (-4, 12, -2), (4, 24, 2)),
+        bx("chest", "body", tunic_d, (-3.2, 19, -2.2), (3.2, 23, -1.2)),
+        bx("belt", "body", "leather", (-4.3, 13.4, -2.3), (4.3, 15.4, 2.3)),
+        bx("buckle", "body", "iron_light", (-1.2, 13.6, -2.6), (1.2, 15.2, -2.2)),
+        bx("hips", "body", "trouser", (-4, 10.4, -2), (4, 13.4, 2)),
+        bx("neck", "head", "skin_dk", (-1.6, 23.2, -1.6), (1.6, 24.6, 1.6)),
+        bx("head", "head", "skin", (-4, 24, -4), (4, 32, 4), face),
+        bx("hair_back", "head", hair, (-4.2, 25, -4.4), (4.2, 31, -2.8)),
+        bx("cap", "head", cap, (-4.4, 30.8, -4.4), (4.4, 33.2, 4.4)),
+        bx("brim", "head", "cap_dk", (-4.6, 30.2, -6.4), (4.6, 31.2, -4.2)),
+        bx("arm_la", "arm_l", tunic, (-8, 12, -2), (-4, 22.6, 2)),
+        bx("hand_l", "arm_l", "skin", (-8.2, 9.6, -2.2), (-3.8, 12.4, 2.2)),
+        bx("arm_ra", "arm_r", tunic, (4, 12, -2), (8, 22.6, 2)),
+        bx("hand_r", "arm_r", "skin", (3.8, 9.6, -2.2), (8.2, 12.4, 2.2)),
+        bx("leg_ll", "leg_l", "trouser", (-4, 2.6, -2), (0, 12, 2)),
+        bx("boot_l", "leg_l", "boot", (-4.2, 0, -2.2), (0.2, 3, 2.2)),
+        bx("leg_rr", "leg_r", "trouser", (0, 2.6, -2), (4, 12, 2)),
+        bx("boot_r", "leg_r", "boot", (-0.2, 0, -2.2), (4.2, 3, 2.2)),
+    ])
+
+
+BO = human("tunic_blue", "tunic_blue_d", "hair_brown", "cap", "face_bo")
+NAN = human("tunic_green", "tunic_green_d", "hair_gold", "cap_dk", "face_nan")
 
 # --------------------------------------------------------------  WOOLY, sheep
 WOOLY = dict(scale=1.0, joints={
@@ -188,6 +243,8 @@ PLANK = dict(scale=1.0, joints={"body": (0, 2, 0)}, boxes=[
 
 CAST = {
     "wick":  WICK,
+    "bo":    BO,
+    "nan":   NAN,
     "wooly": WOOLY,
     "pip":   PIP,
     "anvil": ANVIL,
@@ -195,7 +252,7 @@ CAST = {
     "net":   NET,
     "plank": PLANK,
 }
-ORDER = ["wick", "wooly", "pip", "anvil", "bale", "net", "plank"]
+ORDER = ["wick", "bo", "nan", "wooly", "pip", "anvil", "bale", "net", "plank"]
 
 
 # --------------------------------------------------------------------- tiles
@@ -211,7 +268,8 @@ def build_flat(base, seed):
 
 
 def build_face(kind):
-    base = {"face_wick": MATS["fur"], "face_wooly": MATS["sheep_skin"],
+    base = {"face_bo": MATS["skin"], "face_nan": MATS["skin"],
+            "face_wick": MATS["fur_grey"], "face_wooly": MATS["sheep_skin"],
             "face_pip": MATS["plumage"]}[kind]
     px = build_flat(base, 11)
 
@@ -225,18 +283,27 @@ def build_face(kind):
                 put(x, y, c)
 
     if kind == "face_wick":
-        fill(0, 0, 16, 3, MATS["fur_light"])
-        fill(2, 5, 7, 9, MATS["wolf_eye"])
-        fill(9, 5, 14, 9, MATS["wolf_eye"])
-        fill(3, 6, 5, 9, MATS["nose"])
-        fill(11, 6, 13, 9, MATS["nose"])
-        fill(1, 3, 15, 5, MATS["fur_dark"])
-        fill(2, 4, 7, 5, MATS["fur_light"])
-        fill(9, 4, 14, 5, MATS["fur_light"])
+        # a dog's face: two wide-set eyes, a dark muzzle patch low on the face
+        fill(3, 5, 7, 9, MATS["eye_white"])
+        fill(4, 6, 6, 9, MATS["pupil"])
+        fill(9, 5, 13, 9, MATS["eye_white"])
+        fill(10, 6, 12, 9, MATS["pupil"])
         fill(5, 11, 11, 14, MATS["nose"])
-        fill(6, 12, 10, 13, MATS["nose"])
-        fill(1, 9, 2, 12, MATS["fur_dark"])
-        fill(14, 9, 15, 12, MATS["fur_dark"])
+        fill(3, 4, 7, 5, MATS["fur_white"])
+        fill(9, 4, 13, 5, MATS["fur_white"])
+        fill(1, 10, 3, 13, MATS["fur_white"])
+        fill(13, 10, 15, 13, MATS["fur_white"])
+    if kind in ("face_bo", "face_nan"):
+        # a person: two eyes with pupils, brows, and a flat mouth
+        fill(2, 5, 7, 9, MATS["eye_white"])
+        fill(3, 6, 6, 9, MATS["pupil"])
+        fill(9, 5, 14, 9, MATS["eye_white"])
+        fill(10, 6, 13, 9, MATS["pupil"])
+        fill(2, 3, 7, 5, MATS["hair_brown"] if kind == "face_bo" else MATS["hair_gold"])
+        fill(9, 3, 14, 5, MATS["hair_brown"] if kind == "face_bo" else MATS["hair_gold"])
+        fill(5, 12, 11, 13, MATS["mouth"])
+        fill(6, 14, 10, 15, MATS["skin_dk"])
+        fill(0, 0, 16, 2, MATS["cap_dk"])
     if kind == "face_wooly":
         fill(0, 0, 16, 2, MATS["wool"])
         fill(2, 5, 6, 10, (250, 250, 248))

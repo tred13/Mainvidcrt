@@ -55,12 +55,8 @@ def nodes():
 
 
 def hole_nodes():
-    out = []
-    for x in range(HOLE_X[0], HOLE_X[1] + 1):
-        for z in range(HOLE_Z[0], HOLE_Z[1] + 1):
-            out.append(("dug", x, -1, z))
-            out.append(("dirt", x, -2, z))
-    return out
+    """no hole: this film is played on a flat field"""
+    return []
 
 
 def boxes(inflate=0.0):
