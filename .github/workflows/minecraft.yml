@@ -16,7 +16,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
       - name: numpy + a subtitle font
         run: |
           python3 -m pip install --quiet numpy
@@ -87,7 +86,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
 
       - name: numpy + ffmpeg + the subtitle font
         run: |
