@@ -107,7 +107,7 @@ SHOTS = [
     (56.40, 61.60, ["nan", "bo"], "wide", 190, 14, 1.12, None),
     (61.60, 68.40, ["bo", "nan"], "close", 200, 8, 1.02, None),
     # 10. the whole night shift
-    (68.40, 75.00, ["bo", "nan", "wick", "wooly"], "wide", 200, 34, 1.30, None),
+    (68.40, 77.00, ["bo", "nan", "wick", "wooly"], "wide", 200, 34, 1.30, None),
 ]
 
 

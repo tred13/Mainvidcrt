@@ -14,8 +14,8 @@ GAME="$SHARE/games/voxelibre"
 VL_URL="${VL_URL:-https://cdn.content.luanti.org/uploads/3e11bd7181.zip}"
 
 W=1080 H=1920 FPS=30     # capture at the final size: no upscale, no softening
-DUR=75.0                 # length of the film
-TAKE=77.5                # we record a little past the end
+DUR=77.0                 # length of the timeline
+TAKE=79.5                # we record a little past the end
 FW=1080 FH=1920
 
 mkdir -p "$OUT/stills" "$FILM/stills" "$WORLD/worldmods" "$SHARE/games"
@@ -197,7 +197,8 @@ echo "[film] cutting the film to ${LEN}s"
 ffmpeg -hide_banner -loglevel error -y \
   -i "$OUT/take_raw.mp4" -i "$OUT/voice.wav" -i "$OUT/bed.wav" \
   -filter_complex "[0:v]setsar=1,format=yuv420p,\
-subtitles=$ROOT/film/subs.ass:fontsdir=$ROOT/film/fonts[v];\
+subtitles=$ROOT/film/subs.ass:fontsdir=$ROOT/film/fonts,\
+fade=t=out:st=74.2:d=2.8[v];\
 [2:a]volume=0.32[b];\
 [1:a][b]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]" \
   -map "[v]" -map "[a]" -t "$LEN" -r 30 \
@@ -239,14 +240,16 @@ cat > "$FILM/README.txt" <<TXT
 NIGHT SHIFT
 vertical short, 75 s, 1080x1920, 30 fps, English dialogue
 
-A wolf explains how he is going to eat a sheep.  He digs a hole and falls in.
-He stands under an anvil and bites the rope.  He pushes a hay bale and it comes
-back.  He hauls the anvil up a pulley and stands underneath it again.  The sheep
-eats grass throughout.
+A guard is posted in front of a haystack for the night.  A wolf, a sheep and a
+chicken all want to sleep in it.  He rolls a bale at the wolf and it rolls back
+over him; he props a plank and trips over it; the chicken walks round him; the
+wolf simply lies down in the hay.  By the time the relief guard arrives, the
+guard has given up and joined them.  Nobody is hurt.  That is the whole film.
 
 made only by code:
-  tools/mkcast.py   7 rigs from box lists (wick the wolf, wooly the sheep,
-                    pip the chicken, an anvil, a bale, a net, a plank)
+  tools/mkcast.py   9 rigs from box lists (bo and nan, people on the vanilla
+                    player proportions; wick the wolf, wooly the sheep, pip the
+                    chicken; a bale, a net, a plank)
   tools/motion.py   the physics: gravity 26, restitution, contact, rope tension,
                     sampled at 30 Hz - no hand-placed keys anywhere
   tools/camera.py   every frame of every shot solved, then the eight corners of
@@ -256,7 +259,7 @@ made only by code:
   tools/scenery.py  the field, one block at a time; the camera department uses
                     the same list to keep the set out of the way
   tools/script.py   one table of dialogue -> subtitles, jaw sync, audio mix
-  film/vo/*.wav     the recorded voices (Wick, Wooly)
+  film/vo/*.wav     the recorded voices (Bo, Nan)
   ffmpeg            capture, grade, score, subtitles
 
 self-checks that gate the build:

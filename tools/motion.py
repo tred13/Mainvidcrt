@@ -21,7 +21,7 @@ film that is checked offline is the film that gets shot.
 """
 import math
 
-DUR = 75.0
+DUR = 77.0
 HZ = 30
 G = -32.0        # Minecraft gravity: 0.08 blocks / tick^2
 DT = 1.0 / 240.0
