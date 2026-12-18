@@ -18,6 +18,9 @@ jobs:
           python-version: "3.11"
       - name: Generate the cast from code
         run: python3 tools/mkcast.py luanti/skit
+      - name: Blocking pre-flight (no body may intersect another body or the scenery)
+        run: python3 tools/blocking_check.py luanti/skit/cast.lua
+
       - name: Show what was generated
         run: |
           ls -l luanti/skit/models luanti/skit/textures luanti/skit/cast.lua
